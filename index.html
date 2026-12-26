@@ -19,7 +19,7 @@
   <style>
     body {
       font-family: 'Inter', sans-serif;
-      background: radial-gradient(circle at top left, #2e1065 0%, #0f172a 48%, #020617 100%);
+      background: radial-gradient(circle at top left, #172554 0%, #0b1533 52%, #050b1d 100%);
       color: #f8fafc;
       min-height: 100vh;
     }
@@ -27,16 +27,16 @@
       font-family: 'Fredoka', sans-serif;
     }
     .glass {
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(11, 21, 51, 0.82);
       backdrop-filter: blur(14px);
-      border: 1px solid rgba(148, 163, 184, 0.16);
+      border: 1px solid rgba(148, 163, 184, 0.18);
     }
     .glass-card {
-      background: rgba(30, 41, 59, 0.75);
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(19, 34, 77, 0.82);
+      border: 1px solid rgba(148, 163, 184, 0.22);
     }
     .banner-frame {
-      background: linear-gradient(180deg, #071028 0%, #0f172a 100%);
+      background: #0b1533;
       box-shadow: 0 12px 36px rgba(2, 6, 23, 0.75);
     }
     .gold-glow {
@@ -57,9 +57,76 @@
       100% { transform: scale(1); opacity: 1; }
     }
     .animate-pop { animation: popIn 0.28s ease-out forwards; }
+
+    /* Continuous Christmas Snow Overlay */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 40;
+    }
+
+    /* Twinkling Christmas Fairy Lights */
+    .xmas-lights {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      user-select: none;
+    }
+    .xmas-bulb {
+      width: 9px;
+      height: 13px;
+      border-radius: 50% 50% 45% 45%;
+      position: relative;
+      animation: bulbTwinkle 1.8s ease-in-out infinite;
+    }
+    .xmas-bulb::before {
+      content: '';
+      position: absolute;
+      top: -3px;
+      left: 2px;
+      width: 5px;
+      height: 3px;
+      background: #334155;
+      border-radius: 2px;
+    }
+    .xmas-bulb:nth-child(4n+1) { background: #ef4444; box-shadow: 0 0 10px #ef4444; animation-delay: 0s; }
+    .xmas-bulb:nth-child(4n+2) { background: #22c55e; box-shadow: 0 0 10px #22c55e; animation-delay: 0.45s; }
+    .xmas-bulb:nth-child(4n+3) { background: #facc15; box-shadow: 0 0 10px #facc15; animation-delay: 0.9s; }
+    .xmas-bulb:nth-child(4n+4) { background: #38bdf8; box-shadow: 0 0 10px #38bdf8; animation-delay: 1.35s; }
+    @keyframes bulbTwinkle {
+      0%, 100% { opacity: 0.45; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(1.5px); }
+    }
+
+    .santa-hat-badge {
+      position: absolute;
+      top: -12px;
+      right: -8px;
+      font-size: 1.25rem;
+      transform: rotate(22deg);
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.45));
+      pointer-events: none;
+      line-height: 1;
+    }
+    .bauble-corner {
+      position: absolute;
+      top: -8px;
+      left: 14px;
+      font-size: 1.15rem;
+      filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.45));
+      pointer-events: none;
+    }
   </style>
 </head>
 <body class="overflow-x-hidden antialiased">
+
+  <!-- Always-On Christmas Snow Canvas -->
+  <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
   <!-- Custom Non-Blocking Toast / Modal Container -->
   <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl bg-amber-400 text-slate-950 font-bold shadow-2xl text-sm md:text-base transition-all"></div>
@@ -98,58 +165,64 @@
        MAIN SCREEN (TV / LAPTOP HOST VIEW)
        ========================================================= -->
   <div id="hostView" class="hidden min-h-screen flex flex-col">
-    <!-- Webpage Banner -->
-    <div id="bannerWrap" class="w-full border-b-2 border-amber-400/40 banner-frame px-2 sm:px-6 py-2">
-      <div class="max-w-[1600px] mx-auto overflow-hidden rounded-2xl border border-slate-700/70 shadow-2xl">
-        <img
-          id="gameBannerImg"
-          src="Meme%20The%20Yoxalls%202026%20banner.png"
-          alt="Meme The Yoxalls 2026 Banner"
-          class="w-full max-h-48 sm:max-h-64 md:max-h-72 object-contain object-center mx-auto bg-[#0b1533]"
-          onerror="this.classList.add('hidden'); document.getElementById('bannerFallback').classList.remove('hidden');"
-        />
-        <div id="bannerFallback" class="hidden bg-gradient-to-r from-[#0b1533] via-purple-950 to-[#0b1533] px-4 py-5 text-center">
-          <p class="text-[11px] uppercase tracking-[0.22em] text-amber-300/90 font-bold">Preview Placeholder — Upload PNG to GitHub</p>
-          <p class="font-display text-2xl sm:text-4xl font-extrabold text-amber-300 tracking-wide mt-0.5">MEME THE YOXALLS 2026</p>
-          <p class="text-xs text-slate-300 mt-1">THE FAMILY CARD GAME WHERE EVERYONE IS A MEME • <code class="text-purple-200">Meme The Yoxalls 2026 banner.png</code></p>
-        </div>
+    <!-- Single-Row Banner + Room Details + Controls Header -->
+    <header id="bannerWrap" class="relative w-full border-b-2 border-red-400/50 banner-frame px-3 sm:px-6 py-2.5">
+      <div class="xmas-lights mb-1.5" aria-hidden="true">
+        <span class="xmas-bulb"></span><span class="xmas-bulb"></span><span class="xmas-bulb"></span><span class="xmas-bulb"></span>
+        <span class="xmas-bulb"></span><span class="xmas-bulb"></span><span class="xmas-bulb"></span><span class="xmas-bulb"></span>
+        <span class="xmas-bulb"></span><span class="xmas-bulb"></span><span class="xmas-bulb"></span><span class="xmas-bulb"></span>
+        <span class="xmas-bulb"></span><span class="xmas-bulb"></span><span class="xmas-bulb"></span><span class="xmas-bulb"></span>
       </div>
-    </div>
-
-    <!-- Top Bar -->
-    <header class="glass border-b border-slate-700/60 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-amber-400 flex items-center justify-center text-2xl shadow-lg">😂</div>
-        <div>
-          <h1 class="text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-amber-300 via-pink-300 to-purple-300 bg-clip-text text-transparent">
-            Meme the Yoxalls 2026
-          </h1>
-          <div class="flex items-center gap-2 text-xs text-slate-400">
-            <span id="hostConnDot" class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-            <span id="hostConnText">Starting room...</span>
-            <span class="mx-1">•</span>
-            <span>Room: <strong id="hostRoomCode" class="text-amber-300 tracking-wider">----</strong></span>
+      <div class="max-w-[1600px] mx-auto flex flex-col xl:flex-row items-center justify-between gap-4 xl:gap-6">
+        <!-- Left: Banner Image -->
+        <div class="relative w-full xl:w-auto xl:flex-1 max-w-4xl overflow-visible rounded-2xl border border-emerald-400/40 shadow-xl bg-[#0b1533]">
+          <span class="santa-hat-badge text-2xl" aria-hidden="true">🎅</span>
+          <span class="bauble-corner" aria-hidden="true">🎄</span>
+          <img
+            id="gameBannerImg"
+            src="Meme%20The%20Yoxalls%202026%20banner.png"
+            alt="Meme The Yoxalls 2026 Banner"
+            class="w-full h-24 sm:h-28 md:h-32 object-contain object-left bg-[#0b1533] rounded-2xl"
+            onerror="this.classList.add('hidden'); document.getElementById('bannerFallback').classList.remove('hidden');"
+          />
+          <div id="bannerFallback" class="hidden bg-[#0b1533] px-4 py-4 text-left">
+            <p class="text-[10px] uppercase tracking-[0.22em] text-amber-300/90 font-bold">Preview Placeholder — Upload PNG to GitHub</p>
+            <p class="font-display text-2xl sm:text-3xl font-extrabold text-amber-300 tracking-wide mt-0.5">MEME THE YOXALLS 2026</p>
           </div>
         </div>
-      </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <div id="gameTimerBadge" class="px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-600 text-xs sm:text-sm font-mono font-bold text-emerald-300 flex items-center gap-1.5">
-          <span>⏱</span>
-          <span id="gameTimerDisplay">00:00</span>
+        <!-- Right: Room Details & Controls on One Spaced Row -->
+        <div class="w-full xl:w-auto flex flex-wrap lg:flex-nowrap items-center justify-between xl:justify-end gap-3 sm:gap-4 shrink-0">
+          <div class="flex items-center gap-3 px-3.5 py-2 rounded-2xl bg-[#070e24]/90 border border-slate-700/70">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-amber-400 flex items-center justify-center text-xl shadow-md shrink-0">😂</div>
+            <div class="leading-tight">
+              <div class="text-xs font-extrabold text-amber-300 tracking-wider">ROOM <span id="hostRoomCode" class="text-white">----</span></div>
+              <div class="flex items-center gap-1.5 text-[11px] text-slate-300 mt-0.5">
+                <span id="hostConnDot" class="inline-block w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="hostConnText" class="whitespace-nowrap">Starting room...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-end gap-2">
+            <div id="gameTimerBadge" class="px-3 py-2 rounded-xl bg-[#070e24]/90 border border-slate-600 text-xs sm:text-sm font-mono font-bold text-emerald-300 flex items-center gap-1.5">
+              <span>⏱</span>
+              <span id="gameTimerDisplay">00:00</span>
+            </div>
+            <button id="showQrModalBtn" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 border border-purple-400/50 text-xs sm:text-sm font-bold text-white shadow-lg transition whitespace-nowrap">
+              📱 Show QR
+            </button>
+            <button id="toggleSimBtn" class="px-3 py-2 rounded-xl bg-[#070e24]/90 hover:bg-slate-800 border border-slate-600 text-xs sm:text-sm font-semibold text-purple-200 transition whitespace-nowrap">
+              🧪 Test Mode
+            </button>
+            <button id="copyJoinLinkBtn" class="px-3 py-2 rounded-xl bg-[#070e24]/90 hover:bg-slate-800 border border-slate-600 text-xs sm:text-sm font-semibold text-slate-200 transition whitespace-nowrap">
+              📋 Copy Link
+            </button>
+            <button id="resetGameBtn" class="px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-xs sm:text-sm font-semibold text-rose-200 transition whitespace-nowrap">
+              ↺ Reset
+            </button>
+          </div>
         </div>
-        <button id="showQrModalBtn" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 border border-purple-400/50 text-xs sm:text-sm font-bold text-white shadow-lg transition">
-          📱 Show QR
-        </button>
-        <button id="toggleSimBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-semibold text-purple-200 transition">
-          🧪 Test Mode
-        </button>
-        <button id="copyJoinLinkBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-semibold text-slate-200 transition">
-          📋 Copy Join Link
-        </button>
-        <button id="resetGameBtn" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-700/60 text-xs sm:text-sm font-semibold text-rose-200 transition">
-          ↺ Reset
-        </button>
       </div>
     </header>
 
@@ -318,20 +391,22 @@
 
       <!-- Right Sidebar: ALWAYS-VISIBLE REAL-TIME LEADERBOARD -->
       <aside class="lg:col-span-4 xl:col-span-3">
-        <div class="glass rounded-3xl p-5 sticky top-5 space-y-4">
+        <div class="relative glass rounded-3xl p-5 sticky top-5 space-y-4 border-emerald-400/30">
+          <span class="santa-hat-badge" aria-hidden="true">🎅</span>
           <div class="flex items-center justify-between border-b border-slate-700/70 pb-3">
             <h2 class="text-xl font-bold text-amber-300 flex items-center gap-2">
-              <span>🏆</span> Leaderboard
+              <span>🎄</span> Leaderboard
             </h2>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">Live</span>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-red-500/20 text-red-200 border border-red-400/30">Xmas Live</span>
           </div>
           <div id="leaderboardList" class="space-y-2.5"></div>
 
           <!-- Always-Present Rejoin QR Code Card -->
-          <div class="pt-3 border-t border-slate-700/70 space-y-2.5 text-center">
+          <div class="relative pt-3 border-t border-slate-700/70 space-y-2.5 text-center">
+            <span class="bauble-corner text-base" aria-hidden="true"> baubles 🪩</span>
             <div class="flex items-center justify-between">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">📱 Scan to Join / Rejoin</span>
-              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-200 border border-purple-400/30">Always On</span>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🎁 Scan to Join / Rejoin</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">Always On</span>
             </div>
             <div class="bg-white rounded-2xl p-3 shadow-lg">
               <div id="sidebarQrContainer" class="qr-box flex items-center justify-center min-h-[140px]"></div>
@@ -349,19 +424,39 @@
        MOBILE CONTROLLER VIEW (PLAYER PHONE VIA ?room=XXXX)
        ========================================================= -->
   <div id="playerView" class="hidden min-h-screen flex flex-col max-w-lg mx-auto p-4 pb-10">
-    <header class="glass rounded-2xl px-4 py-3 flex items-center justify-between mb-4 gap-2">
+    <header class="relative glass rounded-2xl px-4 py-3 flex items-center justify-between mb-4 gap-2 border-red-400/40">
+      <span class="santa-hat-badge text-lg" aria-hidden="true">🎅</span>
       <div class="flex items-center gap-2 min-w-0">
         <button id="playerHeaderBackBtn" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 shrink-0">
           ← Back
         </button>
         <div class="min-w-0">
-          <h1 class="text-lg font-bold bg-gradient-to-r from-amber-300 to-pink-300 bg-clip-text text-transparent truncate">
-            Meme the Yoxalls 2026
+          <div class="xmas-lights justify-start gap-1.5 mb-0.5" aria-hidden="true">
+            <span class="xmas-bulb !w-1.5 !h-2"></span><span class="xmas-bulb !w-1.5 !h-2"></span><span class="xmas-bulb !w-1.5 !h-2"></span><span class="xmas-bulb !w-1.5 !h-2"></span><span class="xmas-bulb !w-1.5 !h-2"></span>
+          </div>
+          <h1 class="text-lg font-bold bg-gradient-to-r from-amber-300 via-red-300 to-emerald-300 bg-clip-text text-transparent truncate">
+            🎄 Meme the Yoxalls 2026
           </h1>
           <div class="flex items-center gap-1.5 text-xs text-slate-400">
             <span id="playerConnDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
             <span id="playerConnText" class="truncate">Connecting to room...</span>
           </div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="playerIdentityBadge" title="Tap to switch player" class="hidden px-3 py-1 rounded-full bg-purple-600/40 hover:bg-purple-600/60 border border-purple-400/50 text-xs font-bold text-purple-100 transition">
+          ---
+        </button>
+      </div>
+    </header>
+
+    <div id="playerJoinScreen" class="relative glass rounded-3xl p-5 space-y-4 animate-pop border-emerald-400/30">
+      <span class="bauble-corner" aria-hidden="true">🎄</span>
+      <div class="text-center">
+        <div class="text-4xl mb-1">🎅</div>
+        <h2 class="text-2xl font-bold text-white">Who are you?</h2>
+        <p class="text-sm text-slate-400">Tap your name to claim your festive phone controller.</p>
+      </div>
         </div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
@@ -993,7 +1088,56 @@
     // =========================================================================
     // INITIALIZATION
     // =========================================================================
+    function startSnowfall() {
+      const canvas = document.getElementById('snowCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const resize = () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+      };
+      resize();
+      window.addEventListener('resize', resize);
+
+      const count = Math.min(110, Math.max(45, Math.floor(window.innerWidth / 14)));
+      const flakes = Array.from({ length: count }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 1.5 + Math.random() * 3.2,
+        speedY: 0.6 + Math.random() * 1.4,
+        drift: (Math.random() - 0.5) * 0.7,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.45 + Math.random() * 0.5
+      }));
+
+      const draw = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (const f of flakes) {
+          f.phase += 0.015;
+          f.y += f.speedY;
+          f.x += f.drift + Math.sin(f.phase) * 0.35;
+
+          if (f.y > canvas.height + 10) {
+            f.y = -10;
+            f.x = Math.random() * canvas.width;
+          }
+          if (f.x > canvas.width + 10) f.x = -10;
+          if (f.x < -10) f.x = canvas.width + 10;
+
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      };
+      requestAnimationFrame(draw);
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
+      startSnowfall();
       if (isPlayerMode) {
         document.getElementById('playerView').classList.remove('hidden');
         initPlayer(roomParam);
@@ -1495,6 +1639,7 @@
                 : 'bg-slate-900/60 border-slate-700/70 text-slate-400'
             }">
               <div class="relative">
+                <span class="santa-hat-badge text-base -top-2.5 -right-2" aria-hidden="true">🎅</span>
                 ${avatarImg(name, `w-16 h-16 rounded-full object-cover border-2 ${joined ? 'border-emerald-400' : 'border-slate-600 grayscale opacity-70'}`)}
                 <span class="absolute -bottom-1 -right-1 text-base bg-slate-900 rounded-full px-0.5">${joined ? '✅' : '⏳'}</span>
               </div>
@@ -2076,11 +2221,12 @@
         wrap.innerHTML = PLAYERS.map(name => {
           const isTaken = taken.includes(name);
           return `
-            <button data-name="${name}" class="join-name-btn rounded-2xl p-3.5 font-bold text-base border-2 transition flex flex-col items-center gap-2 ${
+            <button data-name="${name}" class="join-name-btn relative rounded-2xl p-3.5 font-bold text-base border-2 transition flex flex-col items-center gap-2 ${
               isTaken
                 ? 'bg-amber-500/15 border-amber-400/70 text-amber-100 hover:bg-amber-500/25 active:scale-95'
                 : 'bg-slate-800 hover:bg-purple-600 border-purple-400/50 text-white active:scale-95'
             }">
+              <span class="santa-hat-badge text-sm -top-2 -right-1.5" aria-hidden="true">🎅</span>
               ${avatarImg(name, `w-14 h-14 rounded-full object-cover border-2 ${isTaken ? 'border-amber-400' : 'border-amber-400/80'}`)}
               <span>${name}</span>
               <div class="text-[10px] font-semibold -mt-1 ${isTaken ? 'text-amber-300' : 'text-slate-400'}">${isTaken ? 'Rejoin as ' + name : 'Tap to join'}</div>
