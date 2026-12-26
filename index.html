@@ -121,6 +121,22 @@
       filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.45));
       pointer-events: none;
     }
+
+    /* Fire TV / Overscan WebView Layout Guard:
+       Fire Sticks frequently report a smaller CSS width (e.g. ~960px or scaled DPI),
+       which can miss Tailwind's `lg:` (1024px) breakpoint and stack the leaderboard below.
+       Keep side-by-side layout on landscape TV/desktop screens. */
+    @media (orientation: landscape) and (min-width: 768px) {
+      #hostView > main {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+        align-items: start;
+      }
+      #hostView > main > aside {
+        position: sticky;
+        top: 1.25rem;
+      }
+    }
   </style>
 </head>
 <body class="overflow-x-hidden antialiased">
