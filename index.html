@@ -58,14 +58,14 @@
     }
     .animate-pop { animation: popIn 0.28s ease-out forwards; }
 
-    /* Continuous Christmas Snow Overlay */
+    /* Continuous Christmas Snow Background */
     #snowCanvas {
       position: fixed;
       inset: 0;
       width: 100vw;
       height: 100vh;
       pointer-events: none;
-      z-index: 40;
+      z-index: 0;
     }
 
     /* Twinkling Christmas Fairy Lights */
@@ -125,7 +125,7 @@
 </head>
 <body class="overflow-x-hidden antialiased">
 
-  <!-- Always-On Christmas Snow Canvas -->
+  <!-- Always-On Christmas Snow Background Canvas -->
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
   <!-- Custom Non-Blocking Toast / Modal Container -->
@@ -164,7 +164,7 @@
   <!-- =========================================================
        MAIN SCREEN (TV / LAPTOP HOST VIEW)
        ========================================================= -->
-  <div id="hostView" class="hidden min-h-screen flex flex-col">
+  <div id="hostView" class="hidden relative z-10 min-h-screen flex flex-col">
     <!-- Single-Row Banner + Room Details + Controls Header -->
     <header id="bannerWrap" class="relative w-full border-b-2 border-red-400/50 banner-frame px-3 sm:px-6 py-3">
       <div class="xmas-lights mb-2" aria-hidden="true">
@@ -232,40 +232,34 @@
 
         <!-- PHASE 1: LOBBY -->
         <div id="hostLobby" class="glass rounded-3xl p-5 sm:p-6 space-y-5 animate-pop">
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-            <!-- Left Column: Compact QR High Up + How Scoring Works Directly Underneath -->
-            <div class="md:col-span-5 flex flex-col gap-4">
-              <div class="bg-white rounded-3xl p-4 text-slate-900 text-center shadow-2xl">
-                <p class="text-[11px] font-extrabold uppercase tracking-widest text-purple-700 mb-1.5">Scan With Your Phone</p>
-                <div id="qrCodeContainer" class="qr-box flex items-center justify-center min-h-[165px]"></div>
-                <p class="text-[11px] text-slate-600 mt-2 break-all font-medium leading-tight" id="joinUrlDisplay">Generating link...</p>
-              </div>
-
-              <div class="rounded-2xl p-4 bg-slate-900/80 border border-emerald-400/30 space-y-2.5">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
+            <!-- Left Column: Expanded How Scoring Works -->
+            <div class="md:col-span-5 flex flex-col">
+              <div class="rounded-3xl p-5 sm:p-6 bg-slate-900/80 border border-emerald-400/30 space-y-4 h-full flex flex-col justify-between shadow-xl">
                 <div class="flex items-center justify-between gap-2">
-                  <h3 class="text-sm font-bold text-amber-300 flex items-center gap-1.5">
+                  <h3 class="text-lg font-bold text-amber-300 flex items-center gap-2">
                     <span>✨</span> How Scoring Works
                   </h3>
-                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
+                  <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
                     +1 Base
                   </span>
                 </div>
-                <div class="grid grid-cols-2 gap-2 text-[11px]">
-                  <div class="rounded-xl p-2.5 bg-slate-950/70 border border-emerald-400/25">
+                <div class="grid grid-cols-1 gap-3 text-xs sm:text-sm flex-1">
+                  <div class="rounded-2xl p-3.5 bg-slate-950/70 border border-emerald-400/25">
                     <div class="font-extrabold text-emerald-300">⚡ 2x Underdog</div>
-                    <p class="text-slate-300 leading-snug mt-0.5">Last place (2+ behind): <strong>+2 pts</strong>, no risk.</p>
+                    <p class="text-slate-300 leading-snug mt-1">Last place (2+ behind): win for <strong>+2 pts</strong>, zero risk.</p>
                   </div>
-                  <div class="rounded-xl p-2.5 bg-slate-950/70 border border-amber-400/25">
-                    <div class="font-extrabold text-amber-300">🦹 Steal (1x)</div>
-                    <p class="text-slate-300 leading-snug mt-0.5">Win to steal <strong>+1</strong>; lose = <strong>-1</strong> (min 0).</p>
+                  <div class="rounded-2xl p-3.5 bg-slate-950/70 border border-amber-400/25">
+                    <div class="font-extrabold text-amber-300">🦹 Steal (1x per game)</div>
+                    <p class="text-slate-300 leading-snug mt-1">Win to steal <strong>+1</strong> from the leader; lose = <strong>-1</strong> (min 0).</p>
                   </div>
-                  <div class="rounded-xl p-2.5 bg-slate-950/70 border border-rose-400/25">
+                  <div class="rounded-2xl p-3.5 bg-slate-950/70 border border-rose-400/25">
                     <div class="font-extrabold text-rose-300">🎯 Crown Bounty</div>
-                    <p class="text-slate-300 leading-snug mt-0.5">2-win streak / 1st: <strong>+1 bonus</strong> to winner.</p>
+                    <p class="text-slate-300 leading-snug mt-1">2-win streak or 1st place: <strong>+1 bonus</strong> to the round winner.</p>
                   </div>
-                  <div class="rounded-xl p-2.5 bg-slate-950/70 border border-fuchsia-400/25">
-                    <div class="font-extrabold text-fuchsia-300">🌪️ Chaos (1x)</div>
-                    <p class="text-slate-300 leading-snug mt-0.5">Last-place boost: <strong>+1 bonus</strong> to winner.</p>
+                  <div class="rounded-2xl p-3.5 bg-slate-950/70 border border-fuchsia-400/25">
+                    <div class="font-extrabold text-fuchsia-300">🌪️ Chaos (1x per game)</div>
+                    <p class="text-slate-300 leading-snug mt-1">Last-place boost: adds <strong>+1 bonus</strong> to the round winner.</p>
                   </div>
                 </div>
               </div>
@@ -436,7 +430,6 @@
 
           <!-- Always-Present Rejoin QR Code Card -->
           <div class="relative pt-3 border-t border-slate-700/70 space-y-2.5 text-center">
-            <span class="bauble-corner text-base" aria-hidden="true">🪩</span>
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">🎁 Scan to Join / Rejoin</span>
               <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">Always On</span>
@@ -456,7 +449,7 @@
   <!-- =========================================================
        MOBILE CONTROLLER VIEW (PLAYER PHONE VIA ?room=XXXX)
        ========================================================= -->
-  <div id="playerView" class="hidden min-h-screen flex flex-col max-w-lg mx-auto p-4 pb-10">
+  <div id="playerView" class="hidden relative z-10 min-h-screen flex flex-col max-w-lg mx-auto p-4 pb-10">
     <header class="relative glass rounded-2xl px-4 py-3 flex items-center justify-between mb-4 gap-2 border-red-400/40">
       <span class="santa-hat-badge text-lg" aria-hidden="true">🎅</span>
       <div class="flex items-center gap-2 min-w-0">
@@ -1189,7 +1182,6 @@
       }
 
       const joinUrl = getJoinUrl();
-      document.getElementById('joinUrlDisplay').textContent = joinUrl;
 
       const connDot = document.getElementById('hostConnDot');
       const connText = document.getElementById('hostConnText');
@@ -1224,22 +1216,12 @@
         connText.textContent = 'Offline mode (use Test Mode)';
       }
 
-      const qrEl = document.getElementById('qrCodeContainer');
-      qrEl.innerHTML = '';
       const sidebarQrEl = document.getElementById('sidebarQrContainer');
       sidebarQrEl.innerHTML = '';
       const modalQrEl = document.getElementById('modalQrContainer');
       modalQrEl.innerHTML = '';
       document.getElementById('modalJoinUrlDisplay').textContent = joinUrl;
       try {
-        new QRCode(qrEl, {
-          text: joinUrl,
-          width: 190,
-          height: 190,
-          colorDark: '#0f172a',
-          colorLight: '#ffffff',
-          correctLevel: QRCode.CorrectLevel.M
-        });
         new QRCode(sidebarQrEl, {
           text: joinUrl,
           width: 140,
@@ -1257,7 +1239,6 @@
           correctLevel: QRCode.CorrectLevel.M
         });
       } catch (e) {
-        qrEl.innerHTML = `<div class="p-4 text-xs text-slate-600">QR library unavailable.<br/>Use the link below.</div>`;
         sidebarQrEl.innerHTML = `<div class="p-3 text-xs text-slate-600">QR unavailable</div>`;
         modalQrEl.innerHTML = `<div class="p-4 text-xs text-slate-600">QR library unavailable.<br/>Use the link below.</div>`;
       }
@@ -1895,7 +1876,6 @@
               playerClaimConfirmed = true;
               stopClaimRetryLoop();
             } else if (myName && playerStateSnapshot.phase === 'lobby') {
-              // If host missed our claim, keep retrying until confirmed
               sendClaimToHost(conn);
             }
 
