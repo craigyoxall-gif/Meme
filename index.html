@@ -660,31 +660,69 @@
         state.submissions[msg.playerId] = msg.submission;
         broadcastState();
         renderAll();
-      } else if (msg.type === 'PICK_MEME' && role === 'host') {
-        if (msg.folderId === state.roundHostId) return; // Cannot pick own folder
-      } else if (msg.type === 'ROOM_RESET' && role === 'phone') {
-        clearInterval(claimRetryTimer);
-        myPlayerId = null;
-        activeFolderId = null;
-        selectedTheme = null;
-        selectedPhrase = null;
-        timerSeconds = 0;
-        try {
-          localStorage.removeItem('yoxalls_player_' + roomCode);
-          localStorage.removeItem(STORAGE_KEY + '_' + roomCode);
-        } catch (_) {}
-        state = Object.assign(defaultState(), msg.state || {});
-        setStatus('Room reset by host');
-        renderAll();
-      } else if (msg.type === 'STATE_SYNC' && role === 'phone') {
-        const prevPhase = state.phase;
-        const prevMeme = `${state.folderId || ''}:${state.memeIndex || ''}`;
-        state = Object.assign(defaultState(), msg.state);
-        const nextMeme = `${state.folderId || ''}:${state.memeIndex || ''}`;
-        if (state.phase === 'picking_meme' || (prevPhase !== state.phase && state.phase === 'captioning') || prevMeme !== nextMeme) {
-          selectedTheme = null;
-          selectedPhrase = null;
+      } else if (msg.type === 'CHAOS_SWAP' && role === 'host') {
+        if (!state.chaosUsed[msg.playerId]) {
+          state.chaosUsed[msg.playerId] = true;
+          state.chaosActive = true;
+          broadcastState();
+          renderAll();
         }
+      } else if (msg.type === 'PICK_MEME' && role === 'host') {
+    function connectPhoneToHost() {
+      try {
+        if (!peer || peer.destroyed) {
+          peer = new Peer(undefined, { debug: 0 });
+        }
+        peer.off('open');
+        peer.off('error');
+        peer.on('open', () => {
+          try {
+            hostConn = peer.connect('yoxalls2026-' + roomCode, { reliable: true });
+            hostConn.on('open', () => {
+              setStatus('Connected to host');
+              if (myPlayerId) sendClaimWithRetry(myPlayerId);
+            });
+            hostConn.on('data', (msg) => handleIncomingMessage(msg));
+            hostConn.on('close', () => {
+              hostConn = null;
+              if (myPlayerId) sendClaimWithRetry(myPlayerId);
+            });
+            hostConn.on('error', () => {
+              hostConn = null;
+            });
+          } catch (_) {
+            hostConn = null;
+          }
+        });
+        peer.on('error', () => {
+          // Keep local sign-in responsive even if PeerJS cannot reach broker
+          setStatus('Phone offline/local mode — signed in locally');
+        });
+      } catch (_) {
+        setStatus('Phone offline/local mode — signed in locally');
+      }
+    }
+
+    function sendClaimWithRetry(playerId) {
+      clearInterval(claimRetryTimer);
+      let attempts = 0;
+      const sendNow = () => {
+        attempts += 1;
+        if (role !== 'phone' || !myPlayerId) {
+          clearInterval(claimRetryTimer);
+          return;
+        }
+        if (hostConn && hostConn.open) {
+          try {
+            hostConn.send({ type: 'CLAIM_PLAYER', playerId });
+          } catch (_) {}
+        } else if (attempts === 1 || attempts % 3 === 0) {
+          connectPhoneToHost();
+        }
+      };
+      sendNow();
+      claimRetryTimer = setInterval(sendNow, 2000);
+    }
         if (myPlayerId) state.signedIn[myPlayerId] = true;
         renderAll();
       } else if (msg.type === 'CLAIM_ACK' && role === 'phone') {
@@ -699,9 +737,16 @@
         localStorage.setItem('yoxalls_player_' + roomCode, playerId);
       } catch (_) {}
       state.signedIn[playerId] = true;
+      activeFolderId = null;
       selectedTheme = null;
       selectedPhrase = null;
       saveState();
+
+      // Switch to phone view immediately if someone tapped while in another view
+      if (role === 'host' && urlParams.get('role') === 'phone') {
+        switchRole('phone');
+      }
+
       if (role === 'host') {
         broadcastState();
       } else {
@@ -1032,15 +1077,24 @@
       if (!myPlayerId) {
         badge.textContent = 'Not signed in';
         joinView.classList.remove('hidden');
-        document.getElementById('phoneRosterGrid').innerHTML = FAMILY.map(p => `
-          <button onclick="claimPlayer('${p.id}')" class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-950/75 border border-slate-700 hover:border-amber-300 text-left">
-            <img src="${p.avatar}" alt="${p.name}" onerror="this.src='${makeFallbackSvg(p.name)}'" class="w-11 h-11 rounded-full object-cover" />
-            <div>
+        const rosterGrid = document.getElementById('phoneRosterGrid');
+        rosterGrid.innerHTML = FAMILY.map(p => `
+          <button type="button" data-player-id="${p.id}" class="phone-claim-btn flex items-center gap-3 p-3.5 rounded-2xl bg-slate-950/75 border border-slate-700 hover:border-amber-300 text-left cursor-pointer">
+            <img src="${p.avatar}" alt="${p.name}" onerror="this.src='${makeFallbackSvg(p.name)}'" class="w-11 h-11 rounded-full object-cover pointer-events-none" />
+            <div class="pointer-events-none">
               <div class="font-bold text-sm text-white">${p.name}</div>
               <div class="text-[11px] text-emerald-300">${state.signedIn[p.id] ? 'Rejoin as ' + p.name : 'Tap to join'}</div>
             </div>
           </button>
         `).join('');
+        rosterGrid.querySelectorAll('.phone-claim-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            const pid = btn.getAttribute('data-player-id');
+            claimPlayer(pid);
+          });
+        });
         return;
       }
 
