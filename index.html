@@ -63,11 +63,11 @@
   <!-- Top Header -->
   <header class="relative z-30 bg-[#0b1533] border-b border-slate-800/80 px-4 py-3">
     <div class="max-w-7xl mx-auto flex flex-col items-center gap-2.5">
-      <div class="w-full max-w-4xl h-20 sm:h-24 rounded-2xl bg-[#0b1533] border border-slate-700/60 overflow-hidden flex items-center justify-center px-3">
+      <div class="w-full h-24 sm:h-32 rounded-2xl bg-[#0b1533] border border-slate-700/60 overflow-hidden flex items-center justify-center">
         <img
           src="Meme The Yoxalls 2026 banner.png"
           alt="Meme the Yoxalls 2026"
-          class="max-h-full w-auto object-contain"
+          class="w-full h-full object-cover object-center"
           onerror="this.style.display='none'; document.getElementById('bannerFallback').classList.remove('hidden');"
         />
         <div id="bannerFallback" class="hidden text-center">
@@ -269,6 +269,34 @@
       const initials = (name || '?').slice(0, 2).toUpperCase();
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" rx="60" fill="#1e293b"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#fbbf24" font-family="sans-serif" font-size="40" font-weight="800">${initials}</text></svg>`;
       return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function getAvatarCandidates(player) {
+      const id = (player && player.id) ? player.id : '';
+      const raw = (player && player.avatar) ? player.avatar : '';
+      return [
+        raw,
+        `avatars/${id}.jpg`,
+        `avatars/${id}.jpeg`,
+        `avatars/${id}.png`,
+        `assets/avatars/${id}.jpg`,
+        `assets/avatars/${id}.png`,
+        `${id}.jpg`,
+        `${id}.png`
+      ].filter(Boolean);
+    }
+
+    function handleAvatarError(imgEl, playerId) {
+      const player = FAMILY.find(p => p.id === playerId) || { id: playerId, name: playerId };
+      const candidates = getAvatarCandidates(player);
+      const nextIdx = Number(imgEl.dataset.avatarIdx || '0') + 1;
+      if (nextIdx < candidates.length) {
+        imgEl.dataset.avatarIdx = String(nextIdx);
+        imgEl.src = candidates[nextIdx];
+      } else {
+        imgEl.onerror = null;
+        imgEl.src = makeFallbackSvg(player.name);
+      }
     }
 
     function generateRoomCode() {
@@ -675,9 +703,10 @@
       const roster = document.getElementById('lobbyRoster');
       roster.innerHTML = FAMILY.map(p => {
         const isSignedIn = Boolean(state.signedIn[p.id]);
+        const firstSrc = getAvatarCandidates(p)[0];
         return `
           <button type="button" onclick="${testMode ? `claimPlayer('${p.id}')` : ''}" class="rounded-2xl p-3 bg-slate-950/75 border ${isSignedIn ? 'border-emerald-400/60' : 'border-slate-800'} flex flex-col items-center justify-center gap-2 text-center ${testMode ? 'hover:border-amber-300 cursor-pointer' : 'cursor-default'}">
-            <img src="${p.avatar}" alt="${p.name}" onerror="this.src='${makeFallbackSvg(p.name)}'" class="w-16 h-16 rounded-full object-cover border-2 border-slate-700" />
+            <img src="${firstSrc}" data-avatar-idx="0" alt="${p.name}" onerror="handleAvatarError(this, '${p.id}')" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-2 border-slate-700" />
             <div>
               <div class="font-bold text-sm text-white">${p.name}</div>
               <div class="text-[11px] ${isSignedIn ? 'text-emerald-300 font-bold' : 'text-slate-400'}">${isSignedIn ? 'Signed In' : 'Scan QR'}</div>
@@ -691,7 +720,7 @@
         <div class="flex items-center justify-between px-3 py-2 rounded-2xl bg-slate-950/75 border border-slate-800">
           <div class="flex items-center gap-2.5">
             <span class="text-xs font-black text-slate-400 w-4">${idx + 1}</span>
-            <img src="${p.avatar}" alt="${p.name}" onerror="this.src='${makeFallbackSvg(p.name)}'" class="w-8 h-8 rounded-full object-cover" />
+            <img src="${getAvatarCandidates(p)[0]}" data-avatar-idx="0" alt="${p.name}" onerror="handleAvatarError(this, '${p.id}')" class="w-8 h-8 rounded-full object-cover" />
             <div>
               <div class="text-sm font-bold text-white leading-tight">${p.name}</div>
               <div class="text-[10px] text-slate-400">${state.signedIn[p.id] ? 'Online' : 'Waiting'}</div>
@@ -718,7 +747,7 @@
         joinView.classList.remove('hidden');
         document.getElementById('phoneRosterGrid').innerHTML = FAMILY.map(p => `
           <button type="button" onclick="claimPlayer('${p.id}')" class="flex items-center gap-3 p-3.5 rounded-2xl bg-slate-950/75 border border-slate-700 hover:border-amber-300 active:border-amber-400 text-left cursor-pointer">
-            <img src="${p.avatar}" alt="${p.name}" onerror="this.src='${makeFallbackSvg(p.name)}'" class="w-11 h-11 rounded-full object-cover pointer-events-none" />
+            <img src="${getAvatarCandidates(p)[0]}" data-avatar-idx="0" alt="${p.name}" onerror="handleAvatarError(this, '${p.id}')" class="w-12 h-12 rounded-full object-cover pointer-events-none" />
             <div class="pointer-events-none">
               <div class="font-bold text-sm text-white">${p.name}</div>
               <div class="text-[11px] text-emerald-300">${state.signedIn[p.id] ? 'Rejoin as ' + p.name : 'Tap to join'}</div>
