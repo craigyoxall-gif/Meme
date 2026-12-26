@@ -284,7 +284,7 @@
           </div>
           <div id="leaderboardList" class="space-y-2.5"></div>
           <div class="pt-2 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed">
-            Tip: Upload your images alongside <code class="text-purple-300">index.html</code> as <code class="text-amber-300">craig.jpg</code> … <code class="text-amber-300">steve.jpg</code> and <code class="text-amber-300">craigmeme1.jpg</code> … <code class="text-amber-300">stevememe10.jpg</code>.
+            Tip: Upload your images alongside <code class="text-purple-300">index.html</code> as <code class="text-amber-300">craig.jpg</code> … <code class="text-amber-300">steve.jpg</code> and meme files as <code class="text-amber-300">craigmeme1.jpeg</code> … <code class="text-amber-300">stevememe10.jpeg</code> in the <code class="text-purple-300">craigyoxall-gif/Meme</code> repo.
           </div>
         </div>
       </aside>
@@ -441,13 +441,14 @@
     const PLAYERS = ['Craig', 'Vickie', 'Olivia', 'Darcy', 'Rose', 'Steve'];
 
     // Where your meme images live.
-    // Leave empty '' if images are in the SAME folder as index.html (e.g. craigmeme1.jpg)
+    // Leave empty '' if images are in the SAME folder as index.html (e.g. craig.jpg)
     // Or set to 'images/' if you put them in an images/ subfolder!
     const IMAGE_BASE_PATH = '';
+    const MEME_IMAGE_BASE_URL = 'https://raw.githubusercontent.com/craigyoxall-gif/Meme/main/';
 
-    // Helper following your exact naming convention: player name (lowercase) + 'meme' + 1..10 + '.jpg'
+    // Helper following your exact naming convention: player name (lowercase) + 'meme' + 1..10 + '.jpeg'
     function getMemeFilename(playerName, num) {
-      return `${IMAGE_BASE_PATH}${playerName.toLowerCase()}meme${num}.jpg`;
+      return `${MEME_IMAGE_BASE_URL}${playerName.toLowerCase()}meme${num}.jpeg`;
     }
 
     // Helper for player avatar images: craig.jpg, vickie.jpg, olivia.jpg, darcy.jpg, rose.jpg, steve.jpg
@@ -483,7 +484,7 @@
         </defs>
         <rect width="600" height="400" rx="24" fill="url(#bg)"/>
         <text x="300" y="180" font-family="Arial, sans-serif" font-size="40" font-weight="bold" fill="#fde047" text-anchor="middle">${safeName} Meme #${num}</text>
-        <text x="300" y="232" font-family="Arial, sans-serif" font-size="22" fill="#e2e8f0" text-anchor="middle">Upload ${safeName.toLowerCase()}meme${num}.jpg to GitHub</text>
+        <text x="300" y="232" font-family="Arial, sans-serif" font-size="22" fill="#e2e8f0" text-anchor="middle">Upload ${safeName.toLowerCase()}meme${num}.jpeg to GitHub</text>
       </svg>`;
       return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
     }
@@ -1058,7 +1059,7 @@
           player: msg.folderPlayer,
           num: msg.num,
           src: getMemeFilename(msg.folderPlayer, msg.num),
-          label: `${msg.folderPlayer.toLowerCase()}meme${msg.num}.jpg`
+          label: `${msg.folderPlayer.toLowerCase()}meme${msg.num}.jpeg`
         };
         state.phase = 'captioning';
         state.submissions = {};
@@ -1489,7 +1490,7 @@
         };
         const cap = document.createElement('div');
         cap.className = 'text-[10px] font-bold text-slate-300 py-1';
-        cap.textContent = `${folderPlayer.toLowerCase()}meme${num}.jpg`;
+        cap.textContent = `${folderPlayer.toLowerCase()}meme${num}.jpeg`;
         btn.appendChild(img);
         btn.appendChild(cap);
         btn.onclick = () => {
