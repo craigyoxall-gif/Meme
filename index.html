@@ -1429,7 +1429,7 @@
         if (msg.from !== state.roundHost) return;
         const folderPlayer = PLAYERS.find(p => p.toLowerCase() === String(msg.folderPlayer || '').toLowerCase());
         const num = Number(msg.num);
-        if (!folderPlayer || !(num >= 1 && num <= 10)) return;
+        if (!folderPlayer || folderPlayer === state.roundHost || !(num >= 1 && num <= 10)) return;
         state.selectedMeme = {
           player: folderPlayer,
           num,
@@ -2131,7 +2131,8 @@
     function renderFolderPicker() {
       const grid = document.getElementById('folderButtonsGrid');
       grid.innerHTML = '';
-      PLAYERS.forEach(name => {
+      const roundHost = playerStateSnapshot ? playerStateSnapshot.roundHost : null;
+      PLAYERS.filter(name => name !== roundHost).forEach(name => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'folder-btn rounded-2xl p-4 bg-slate-800 hover:bg-purple-700/70 border border-slate-600 flex flex-col items-center gap-2 active:scale-95 transition';
@@ -2150,6 +2151,10 @@
     }
 
     function openMemeFolder(folderPlayer) {
+      if (playerStateSnapshot && playerStateSnapshot.roundHost === folderPlayer) {
+        showToast("You can't pick memes about yourself!");
+        return;
+      }
       activeHostFolder = folderPlayer;
       document.getElementById('selectedFolderTitle').textContent = folderPlayer;
       document.getElementById('folderSelectView').classList.add('hidden');
