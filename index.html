@@ -589,14 +589,28 @@
           if (myPlayerId) sendClaimWithRetry(myPlayerId);
         });
         hostConn.on('data', (msg) => handleIncomingMessage(msg));
+        hostConn.on('close', () => {
+          hostConn = null;
+          if (myPlayerId) sendClaimWithRetry(myPlayerId);
+        });
+      });
+      peer.on('error', () => {
+        // Keep local sign-in responsive even if PeerJS cannot reach broker
+        setStatus('Phone offline/local mode — signed in locally');
       });
     }
 
     function sendClaimWithRetry(playerId) {
       clearInterval(claimRetryTimer);
       const sendNow = () => {
+        if (!hostConn && role === 'phone') {
+          connectPhoneToHost();
+          return;
+        }
         if (hostConn && hostConn.open) {
-          hostConn.send({ type: 'CLAIM_PLAYER', playerId });
+          try {
+            hostConn.send({ type: 'CLAIM_PLAYER', playerId });
+          } catch (_) {}
         }
       };
       sendNow();
@@ -640,7 +654,15 @@
           renderAll();
         }
       } else if (msg.type === 'STATE_SYNC' && role === 'phone') {
+        const prevPhase = state.phase;
+        const prevMeme = `${state.folderId || ''}:${state.memeIndex || ''}`;
         state = Object.assign(defaultState(), msg.state);
+        const nextMeme = `${state.folderId || ''}:${state.memeIndex || ''}`;
+        if (state.phase === 'picking_meme' || (prevPhase !== state.phase && state.phase === 'captioning') || prevMeme !== nextMeme) {
+          selectedTheme = null;
+          selectedPhrase = null;
+        }
+        if (myPlayerId) state.signedIn[myPlayerId] = true;
         renderAll();
       } else if (msg.type === 'CLAIM_ACK' && role === 'phone') {
         clearInterval(claimRetryTimer);
@@ -648,9 +670,14 @@
     }
 
     function claimPlayer(playerId) {
+      if (!playerId) return;
       myPlayerId = playerId;
-      localStorage.setItem('yoxalls_player_' + roomCode, playerId);
+      try {
+        localStorage.setItem('yoxalls_player_' + roomCode, playerId);
+      } catch (_) {}
       state.signedIn[playerId] = true;
+      selectedTheme = null;
+      selectedPhrase = null;
       saveState();
       if (role === 'host') {
         broadcastState();
