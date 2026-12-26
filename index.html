@@ -734,6 +734,74 @@
       { id: 'after_dark',      label: 'after dark',             emoji: '🌙' }
     ];
 
+    const YES_NO_MEMES = new Set([
+      'vickiememe8',
+      'rosememe5',
+      'oliviameme7',
+      'darcymeme6',
+      'craigmeme4'
+    ]);
+
+    const YES_NO_THEMES = [
+      { id: 'yesno_family', label: 'Yes/No — Family', emoji: '🙅' },
+      { id: 'yesno_18plus', label: 'Yes/No — 18+',    emoji: '😏' }
+    ];
+
+    const YES_NO_BANK = {
+      Craig: [
+        { no: 'Reading the instructions', yes: 'Pressing every button until something beeps', rating: 'Family' },
+        { no: 'Explaining how the Wi-Fi works', yes: 'Changing the password and watching them suffer', rating: 'Family' },
+        { no: 'Fixing the family printer', yes: "Declaring it 'end of life' and walking off", rating: 'Family' },
+        { no: 'Getting up to help with dinner', yes: 'Suddenly having a very urgent server issue', rating: 'Family' },
+        { no: 'An early night to get some sleep', yes: 'An early night with Vickie and a suspicious eyebrow', rating: '18+' }
+      ],
+      Vickie: [
+        { no: 'Listening to the girls argue at home', yes: "Going back to work where it's nice and quiet", rating: 'Family' },
+        { no: 'Cooking a roast for six', yes: 'Declaring it a chippy night', rating: 'Family' },
+        { no: "Craig's two-minute IT explanation", yes: 'Pretending her work phone is ringing', rating: 'Family' },
+        { no: "Saying 'calm down' in her soft work voice", yes: 'Screaming up the stairs like a banshee', rating: 'Family' },
+        { no: 'Craig turning up in his best pants', yes: 'Craig turning up with a gin and then leaving her alone', rating: '18+' }
+      ],
+      Rose: [
+        { no: "Saying 'I'm going for a wee'", yes: "Announcing one is off to powder one's nose", rating: 'Family' },
+        { no: "Admitting it's from the pound shop", yes: 'Calling it a little find from a boutique', rating: 'Family' },
+        { no: "A mug of builder's tea", yes: 'Bone china, little finger out, same teabag', rating: 'Family' },
+        { no: "Grampy's war story for the 900th time", yes: 'Accidentally turning her hearing aid off', rating: 'Family' },
+        { no: 'Grampy suggesting an early night', yes: 'The hunky fireman calendar and a large sherry', rating: '18+' }
+      ],
+      Olivia: [
+        { no: 'Giving Grampy a free trim at Christmas dinner', yes: 'Making him book in and leave a tip', rating: 'Family' },
+        { no: 'Telling Dad his hair is thinning', yes: "Telling him it's 'more of a scalp-forward style'", rating: 'Family' },
+        { no: "Doing Darcy's hair for free", yes: 'Charging her double and calling it sister rates', rating: 'Family' },
+        { no: "Cutting Nanna's hair how it suits her", yes: "Saying 'very royal, Nanna' and doing the same as always", rating: 'Family' },
+        { no: 'One sensible drink and home by ten', yes: 'Home at 4am with one shoe and a kebab', rating: '18+' }
+      ],
+      Darcy: [
+        { no: 'Revising for A levels', yes: 'Watching reality telly and calling it media studies', rating: 'Family' },
+        { no: "Admitting she's being nosy", yes: "Announcing it's sociology fieldwork", rating: 'Family' },
+        { no: 'Walking to town', yes: 'Asking Dad for a lift with big innocent eyes', rating: 'Family' },
+        { no: 'Putting her plate in the dishwasher', yes: 'Delivering a speech on the unfair division of housework', rating: 'Family' },
+        { no: 'Asking Olivia if she can borrow a top', yes: 'Wearing it first and denying everything', rating: 'Family' }
+      ]
+    };
+
+    function isYesNoMeme(selectedMeme) {
+      if (!selectedMeme || !selectedMeme.player || !selectedMeme.num) return false;
+      const key = `${String(selectedMeme.player).toLowerCase()}meme${Number(selectedMeme.num)}`;
+      return YES_NO_MEMES.has(key);
+    }
+
+    function formatYesNoCaption(item) {
+      return `🙅 ${item.no}  /  👉 ${item.yes}`;
+    }
+
+    function getYesNoCaptionsForRating(memePlayer, rating) {
+      const list = YES_NO_BANK[memePlayer] || [];
+      return list
+        .filter(item => item.rating === rating)
+        .map(formatYesNoCaption);
+    }
+
     const CAPTION_BANK = {
       person_fun: {
         Vickie: [
@@ -944,6 +1012,8 @@
     };
 
     function getCaptionsForTheme(themeId, memePlayer) {
+      if (themeId === 'yesno_family') return getYesNoCaptionsForRating(memePlayer, 'Family');
+      if (themeId === 'yesno_18plus') return getYesNoCaptionsForRating(memePlayer, '18+');
       const entry = CAPTION_BANK[themeId];
       if (!entry) return [];
       if (Array.isArray(entry)) return entry;
@@ -1881,11 +1951,13 @@
         b.className = 'px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold';
         b.textContent = 'Simulate All Players Locking In';
         b.onclick = () => {
-          const allThemes = Object.keys(CAPTION_BANK);
           const memePlayer = state.selectedMeme ? state.selectedMeme.player : null;
+          const yesNo = isYesNoMeme(state.selectedMeme);
+          const allThemes = yesNo ? ['yesno_family', 'yesno_18plus'] : Object.keys(CAPTION_BANK);
           state.joinedPlayers.filter(p => p !== state.roundHost).forEach(p => {
             if (!state.submissions[p]) {
               const validThemes = allThemes.filter(t => getCaptionsForTheme(t, memePlayer).length > 0);
+              if (validThemes.length === 0) return;
               const t = validThemes[Math.floor(Math.random() * validThemes.length)];
               const pool = getCaptionsForTheme(t, memePlayer);
               const cap = pool[Math.floor(Math.random() * pool.length)];
@@ -2161,7 +2233,15 @@
 
     function renderThemeButtons() {
       const grid = document.getElementById('themeButtonsGrid');
-      grid.innerHTML = CAPTION_THEMES.map(t => `
+      const selectedMeme = playerStateSnapshot ? playerStateSnapshot.selectedMeme : null;
+      const memePlayer = selectedMeme ? selectedMeme.player : null;
+      const yesNo = isYesNoMeme(selectedMeme);
+
+      const themesToShow = yesNo
+        ? YES_NO_THEMES.filter(t => getCaptionsForTheme(t.id, memePlayer).length > 0)
+        : CAPTION_THEMES;
+
+      grid.innerHTML = themesToShow.map(t => `
         <button data-theme="${t.id}" class="theme-btn rounded-2xl p-3 bg-slate-800 hover:bg-purple-700/60 border border-slate-600 text-left transition active:scale-95">
           <div class="text-xl">${t.emoji}</div>
           <div class="text-xs font-bold capitalize mt-1 text-slate-100">${t.label}</div>
@@ -2171,19 +2251,19 @@
       grid.querySelectorAll('.theme-btn').forEach(btn => {
         btn.onclick = () => {
           const themeId = btn.dataset.theme;
-          const theme = CAPTION_THEMES.find(x => x.id === themeId);
+          const theme = themesToShow.find(x => x.id === themeId);
           document.getElementById('activeThemeTitle').textContent = `${theme.emoji} ${theme.label}`;
           document.getElementById('themeSelectSection').classList.add('hidden');
           document.getElementById('phraseSelectSection').classList.remove('hidden');
 
           const list = document.getElementById('phrasesList');
-          const memePlayer = playerStateSnapshot && playerStateSnapshot.selectedMeme
+          const curPlayer = playerStateSnapshot && playerStateSnapshot.selectedMeme
             ? playerStateSnapshot.selectedMeme.player
             : null;
-          const phrases = getCaptionsForTheme(themeId, memePlayer);
+          const phrases = getCaptionsForTheme(themeId, curPlayer);
 
           if (phrases.length === 0) {
-            const msg = (themeId === 'person_rude' && memePlayer === 'Darcy')
+            const msg = (themeId === 'person_rude' && curPlayer === 'Darcy')
               ? "No rude captions for Darcy — she's too young! Pick another theme."
               : (themeId === 'family_specific')
                 ? 'No family specific captions added yet — pick another theme!'
@@ -2427,6 +2507,7 @@
           document.getElementById('myLockedTwistText').textContent = twistBadges.join(' • ');
         } else {
           document.getElementById('playerCaptionScreen').classList.remove('hidden');
+          renderThemeButtons();
           const img = document.getElementById('playerMemeDisplay');
           img.onerror = () => {
             img.onerror = null;
