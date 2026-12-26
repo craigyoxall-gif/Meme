@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- PeerJS replaced with MQTT over WSS for 100% reliable Fire Stick + mobile multiplayer -->
-  <script src="https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js"></script>
+  <!-- PeerJS for zero-config static GitHub Pages multiplayer -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
   <!-- QRCode.js for scannable join QR code -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- Canvas Confetti for round winners -->
@@ -120,22 +120,6 @@
       font-size: 1.15rem;
       filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.45));
       pointer-events: none;
-    }
-
-    /* Fire TV / Overscan WebView Layout Guard:
-       Fire Sticks frequently report a smaller CSS width (e.g. ~960px or scaled DPI),
-       which can miss Tailwind's `lg:` (1024px) breakpoint and stack the leaderboard below.
-       Keep side-by-side layout on landscape TV/desktop screens. */
-    @media (orientation: landscape) and (min-width: 768px) {
-      #hostView > main {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) 320px;
-        align-items: start;
-      }
-      #hostView > main > aside {
-        position: sticky;
-        top: 1.25rem;
-      }
     }
   </style>
 </head>
@@ -363,12 +347,6 @@
                   <h3 class="text-xl font-bold text-white">🔒 Players Locking In Answers</h3>
                   <p class="text-sm text-slate-400">Answers stay completely secret until you click Send answers to host!</p>
                   <div id="lockInStatusGrid" class="grid grid-cols-2 gap-3"></div>
-                  <div id="slowPlayerBanterBox" class="hidden rounded-2xl p-3.5 bg-amber-500/15 border border-amber-400/50 space-y-2 animate-pop">
-                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                      <span>⏰</span> Hurry Up Banter
-                    </div>
-                    <div id="slowPlayerBanterList" class="space-y-1.5 text-sm text-amber-100 font-medium"></div>
-                  </div>
                   <button id="revealAnswersBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white font-extrabold text-lg shadow-xl hover:brightness-110 transition">
                     Send answers to host
                   </button>
@@ -698,62 +676,6 @@
 
   <script>
     const PLAYERS = ['Craig', 'Vickie', 'Olivia', 'Darcy', 'Rose', 'Steve', 'James', 'Lisa'];
-
-    const SLOW_PLAYER_BANTER = {
-      Craig: [
-        { seconds: 150, text: 'Craig has raised a ticket with himself and is awaiting a response.' },
-        { seconds: 180, text: 'System failure: Craig has stopped responding. Force quit?' }
-      ],
-      Vickie: [
-        { seconds: 60,  text: 'Vickie is giving this answer a very respectful pause.' },
-        { seconds: 90,  text: 'Take your time, Vickie. Your clients never rush either.' },
-        { seconds: 120, text: 'We are gathered here today to wait for Vickie.' },
-        { seconds: 150, text: "Vickie's answer is sadly no longer expected." },
-        { seconds: 180, text: 'Here lies this round. It died waiting for Vickie.' }
-      ],
-      Olivia: [
-        { seconds: 60,  text: 'Olivia is just finishing her gossip.' },
-        { seconds: 90,  text: 'This is taking longer than a full head of highlights.' },
-        { seconds: 120, text: 'Olivia, are you going anywhere nice? Like to your answer?' },
-        { seconds: 150, text: 'The colour has developed, rinsed and grown out. Still waiting.' },
-        { seconds: 180, text: "Olivia's next available appointment to answer is in March." }
-      ],
-      Darcy: [
-        { seconds: 60,  text: 'Darcy is conducting further research.' },
-        { seconds: 90,  text: 'Darcy is analysing how the media represents this question.' },
-        { seconds: 120, text: 'This is not an A level essay, Darcy. One answer will do.' },
-        { seconds: 150, text: 'Sociologists are now studying why Darcy takes so long.' },
-        { seconds: 180, text: 'Coursework deadline passed. Darcy has asked for an extension.' }
-      ],
-      Rose: [
-        { seconds: 60,  text: "One is still considering one's answer." },
-        { seconds: 90,  text: 'Her Ladyship will not be rushed, darling.' },
-        { seconds: 120, text: 'Nanna is waiting for the butler to press the button.' },
-        { seconds: 150, text: 'The posh voice has slipped. Come ON, Rose!' },
-        { seconds: 180, text: 'Even the King has answered by now, Nanna.' }
-      ],
-      Steve: [
-        { seconds: 60,  text: 'Grampy is just telling a quick war story.' },
-        { seconds: 90,  text: 'During the war, this would have been answered by now.' },
-        { seconds: 120, text: 'All hands on deck: Grampy has drifted off course.' },
-        { seconds: 150, text: 'Man overboard! Somebody check Grampy is still awake.' },
-        { seconds: 180, text: 'Abandon ship! Grampy has gone for a nap.' }
-      ],
-      James: [
-        { seconds: 60,  text: 'James is checking the question for a pulse.' },
-        { seconds: 90,  text: 'Nurse! This answer needs urgent attention.' },
-        { seconds: 120, text: 'James is running on NHS time. You will be seen shortly.' },
-        { seconds: 150, text: "The suspense is raising everyone's heart rate, James. Fix it." },
-        { seconds: 180, text: 'Clear! Somebody shock James into answering.' }
-      ],
-      Lisa: [
-        { seconds: 60,  text: "Lisa says she'll be two minutes. Salon minutes." },
-        { seconds: 90,  text: 'Put the gossip down, Lisa, and pick an answer.' },
-        { seconds: 120, text: 'Lisa is trimming a few words off her answer.' },
-        { seconds: 150, text: "Roots have grown back while we've been waiting." },
-        { seconds: 180, text: "Lisa, we're closing the salon with you still in it." }
-      ]
-    };
 
     const IMAGE_BASE_PATH = '';
     const MEME_IMAGE_BASE_URL = 'https://raw.githubusercontent.com/craigyoxall-gif/Meme/main/';
@@ -1160,104 +1082,7 @@
           'Lisa booking James in for Friday night and warning him not to be early'
         ]
       },
-      family_specific: {
-        Craig: [
-          'The Yoxall group chat at 8am: "Is anyone doing food?" followed by 40 minutes of silence',
-          '"Just five minutes" in the Yoxall house means three different outfits and a lost shoe',
-          'Nobody knows who owns the Tupperware lid, only that it must be defended',
-          'Turning up 20 minutes late and acting like everyone else started early',
-          'One person says "quick cuppa" and suddenly the kettle is a full-time job',
-          'The annual debate over which side of the sofa is legally yours',
-          'Someone asks for directions and three people give three different centuries',
-          'Asking "what\'s for tea?" before the coats are even off',
-          'Craig\'s "quick check" on the TV turning into a three-act documentary',
-          'Craig explaining why the Christmas lights have a feelings problem'
-        ],
-        Vickie: [
-          'The Yoxall group chat at 8am: "Is anyone doing food?" followed by 40 minutes of silence',
-          '"Just five minutes" in the Yoxall house means three different outfits and a lost shoe',
-          'Nobody knows who owns the Tupperware lid, only that it must be defended',
-          'Turning up 20 minutes late and acting like everyone else started early',
-          'One person says "quick cuppa" and suddenly the kettle is a full-time job',
-          'The annual debate over which side of the sofa is legally yours',
-          'Someone asks for directions and three people give three different centuries',
-          'Asking "what\'s for tea?" before the coats are even off',
-          'Vickie\'s calm "I\'m not mad, I\'m just counting" face',
-          'Vickie finding the one biscuit everyone swore they didn\'t want'
-        ],
-        Olivia: [
-          'The Yoxall group chat at 8am: "Is anyone doing food?" followed by 40 minutes of silence',
-          '"Just five minutes" in the Yoxall house means three different outfits and a lost shoe',
-          'Nobody knows who owns the Tupperware lid, only that it must be defended',
-          'Turning up 20 minutes late and acting like everyone else started early',
-          'One person says "quick cuppa" and suddenly the kettle is a full-time job',
-          'The annual debate over which side of the sofa is legally yours',
-          'Someone asks for directions and three people give three different centuries',
-          'Asking "what\'s for tea?" before the coats are even off',
-          'Olivia treating the family kitchen like a walk-in consultation desk',
-          'Olivia announcing it\'s "just a dusting" with a pair of shears'
-        ],
-        Darcy: [
-          'The Yoxall group chat at 8am: "Is anyone doing food?" followed by 40 minutes of silence',
-          '"Just five minutes" in the Yoxall house means three different outfits and a lost shoe',
-          'Nobody knows who owns the Tupperware lid, only that it must be defended',
-          'Turning up 20 minutes late and acting like everyone else started early',
-          'One person says "quick cuppa" and suddenly the kettle is a full-time job',
-          'The annual debate over which side of the sofa is legally yours',
-          'Someone asks for directions and three people give three different centuries',
-          'Asking "what\'s for tea?" before the coats are even off',
-          'Darcy citing a TikTok clip as peer-reviewed family evidence',
-          'Darcy asking for a lift while already holding her bag by the door'
-        ],
-        Rose: [
-          'The Yoxall group chat at 8am: "Is anyone doing food?" followed by 40 minutes of silence',
-          '"Just five minutes" in the Yoxall house means three different outfits and a lost shoe',
-          'Nobody knows who owns the Tupperware lid, only that it must be defended',
-          'Turning up 20 minutes late and acting like everyone else started early',
-          'One person says "quick cuppa" and suddenly the kettle is a full-time job',
-          'The annual debate over which side of the sofa is legally yours',
-          'Someone asks for directions and three people give three different centuries',
-          'Asking "what\'s for tea?" before the coats are even off',
-          'Rose offering a "tiny splash" that fills half the glass',
-          'Rose reviewing the family drama like it\'s a West End matinee'
-        ],
-        Steve: [
-          'The Yoxall group chat at 8am: "Is anyone doing food?" followed by 40 minutes of silence',
-          '"Just five minutes" in the Yoxall house means three different outfits and a lost shoe',
-          'Nobody knows who owns the Tupperware lid, only that it must be defended',
-          'Turning up 20 minutes late and acting like everyone else started early',
-          'One person says "quick cuppa" and suddenly the kettle is a full-time job',
-          'The annual debate over which side of the sofa is legally yours',
-          'Someone asks for directions and three people give three different centuries',
-          'Asking "what\'s for tea?" before the coats are even off',
-          'Steve claiming the shortest route is the one with two ferries',
-          'Steve nodding along to a plan he stopped listening to at step one'
-        ],
-        James: [
-          'The Yoxall group chat at 8am: "Is anyone doing food?" followed by 40 minutes of silence',
-          '"Just five minutes" in the Yoxall house means three different outfits and a lost shoe',
-          'Nobody knows who owns the Tupperware lid, only that it must be defended',
-          'Turning up 20 minutes late and acting like everyone else started early',
-          'One person says "quick cuppa" and suddenly the kettle is a full-time job',
-          'The annual debate over which side of the sofa is legally yours',
-          'Someone asks for directions and three people give three different centuries',
-          'Asking "what\'s for tea?" before the coats are even off',
-          'James diagnosing the whole room with "a touch of the dramatics"',
-          'James checking the clock like he\'s about to write a discharge note'
-        ],
-        Lisa: [
-          'The Yoxall group chat at 8am: "Is anyone doing food?" followed by 40 minutes of silence',
-          '"Just five minutes" in the Yoxall house means three different outfits and a lost shoe',
-          'Nobody knows who owns the Tupperware lid, only that it must be defended',
-          'Turning up 20 minutes late and acting like everyone else started early',
-          'One person says "quick cuppa" and suddenly the kettle is a full-time job',
-          'The annual debate over which side of the sofa is legally yours',
-          'Someone asks for directions and three people give three different centuries',
-          'Asking "what\'s for tea?" before the coats are even off',
-          'Lisa spotting a dodgy fringe from three postcodes away',
-          'Lisa promising "two ticks" while already halfway through a story'
-        ]
-      },
+      family_specific: [],
       whole_family: [
         'The family group chat at 7am: 46 messages, no information',
         'When Grampy says "war", Nanna says "darling" and Craig says "reboot", bingo!',
@@ -1323,19 +1148,17 @@
     }
 
     // =========================================================================
-    // STATE & NETWORKING (MQTT over WSS — No WebRTC / No .local mDNS issues)
+    // STATE & NETWORKING
     // =========================================================================
     const params = new URLSearchParams(window.location.search);
     const roomParam = params.get('room');
     const isPlayerMode = Boolean(roomParam);
 
     let roomCode = roomParam ? roomParam.toUpperCase() : '';
-    const MQTT_BROKER_URL = 'wss://broker.hivemq.com:8884/mqtt';
-    let mqttClient = null;
+    let peer = null;
     const rawConns = [];
     const connections = new Map();
 
-    // Restored game state object (accidentally dropped during the MQTT swap)
     const state = {
       phase: 'lobby',
       round: 0,
@@ -1361,84 +1184,6 @@
       revealedOptions: [],
       winner: null
     };
-
-    // Slow-player banter timer (runs on host during 'captioning' phase)
-    let captioningStartTime = null;
-    let banterInterval = null;
-
-    function updateSlowPlayerBanter() {
-      const box = document.getElementById('slowPlayerBanterBox');
-      const list = document.getElementById('slowPlayerBanterList');
-      if (!box || !list) return;
-
-      if (state.phase !== 'captioning' || !captioningStartTime) {
-        box.classList.add('hidden');
-        list.innerHTML = '';
-        return;
-      }
-
-      const elapsedSec = Math.floor((Date.now() - captioningStartTime) / 1000);
-      const waitingPlayers = state.joinedPlayers.filter(p => p !== state.roundHost && !state.submissions[p]);
-      const messages = [];
-
-      waitingPlayers.forEach(p => {
-        const entries = SLOW_PLAYER_BANTER[p] || [];
-        let matched = null;
-        for (const e of entries) {
-          if (elapsedSec >= e.seconds) matched = e;
-        }
-        if (matched) {
-          messages.push(`
-            <div class="flex items-start gap-2 rounded-xl bg-slate-950/60 border border-amber-400/25 px-3 py-2">
-              <span class="text-amber-300 font-bold shrink-0">⏳</span>
-              <span>${matched.text}</span>
-            </div>
-          `);
-        }
-      });
-
-      if (messages.length > 0) {
-        list.innerHTML = messages.join('');
-        box.classList.remove('hidden');
-      } else {
-        box.classList.add('hidden');
-        list.innerHTML = '';
-      }
-    }
-
-    function getTopicHostIn() {
-      return `yoxalls2026/${roomCode}/to-host`;
-    }
-    function getTopicState() {
-      return `yoxalls2026/${roomCode}/state`;
-    }
-    function getTopicPlayerIn(name) {
-      return `yoxalls2026/${roomCode}/player/${encodeURIComponent(name)}`;
-    }
-    function publishJson(topic, obj, retain = false) {
-      if (!mqttClient || !mqttClient.connected) return;
-      try {
-        mqttClient.publish(topic, JSON.stringify(obj), { qos: 0, retain });
-      } catch (err) {
-        console.warn('MQTT publish failed:', err);
-      }
-    }
-
-    function startCaptioningBanterTimer() {
-      stopCaptioningBanterTimer();
-      captioningStartTime = Date.now();
-      banterInterval = setInterval(updateSlowPlayerBanter, 1000);
-      updateSlowPlayerBanter();
-    }
-
-    function stopCaptioningBanterTimer() {
-      if (banterInterval) {
-        clearInterval(banterInterval);
-        banterInterval = null;
-      }
-      captioningStartTime = null;
-      updateSlowPlayerBanter();
-    }
 
     // Player-side local state
     let hostConn = null;
@@ -1631,38 +1376,11 @@
       return code;
     }
 
-    const PUBLIC_JOIN_BASE_URL = 'https://craigyoxall-gif.github.io/Meme/';
-
     function getJoinUrl() {
-      const isLocalApp =
-        window.location.hostname === 'localhost' ||
-        window.location.protocol === 'file:' ||
-        window.location.protocol === 'capacitor:';
-      const base = isLocalApp ? PUBLIC_JOIN_BASE_URL : window.location.href;
-      const url = new URL(base);
+      const url = new URL(window.location.href);
       url.search = `?room=${roomCode}`;
       return url.toString();
     }
-
-    const ICE_SERVERS = [
-      { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' },
-      {
-        urls: 'turn:openrelay.metered.ca:80',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:openrelay.metered.ca:443',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      }
-    ];
 
     function initHost() {
       roomCode = generateRoomCode();
@@ -1683,46 +1401,32 @@
       const connDot = document.getElementById('hostConnDot');
       const connText = document.getElementById('hostConnText');
       try {
-        const clientId = `yoxalls-host-${roomCode}-${Math.random().toString(16).slice(2, 8)}`;
-        mqttClient = mqtt.connect(MQTT_BROKER_URL, {
-          clientId,
-          clean: true,
-          reconnectPeriod: 2000
-        });
+        const hostPeerId = `yoxalls2026-${roomCode}`;
+        peer = new Peer(hostPeerId, { debug: 1 });
 
-        mqttClient.on('connect', () => {
+        peer.on('open', () => {
           connDot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-emerald-400';
           connText.textContent = 'Room live — ready for phones';
-          mqttClient.subscribe(getTopicHostIn());
-          broadcastState();
         });
 
-        mqttClient.on('message', (topic, message) => {
-          if (topic !== getTopicHostIn()) return;
-          try {
-            const msg = JSON.parse(message.toString());
-            const replyTarget = msg.from || msg.name || null;
-            const fakeConn = replyTarget ? {
-              open: true,
-              send: (payload) => publishJson(getTopicPlayerIn(replyTarget), payload, false)
-            } : null;
-            handleHostMessage(fakeConn, msg);
-          } catch (err) {
-            console.warn('Bad MQTT host msg:', err);
-          }
+        peer.on('connection', (conn) => {
+          rawConns.push(conn);
+          conn.on('open', () => {
+            conn.send({ type: 'STATE', payload: getPublicStateForClients() });
+          });
+          conn.on('data', (msg) => handleHostMessage(conn, msg));
+          conn.on('close', () => {
+            const idx = rawConns.indexOf(conn);
+            if (idx !== -1) rawConns.splice(idx, 1);
+          });
         });
 
-        mqttClient.on('reconnect', () => {
-          connDot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
-          connText.textContent = 'Reconnecting room...';
-        });
-
-        mqttClient.on('error', (err) => {
+        peer.on('error', (err) => {
           connDot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-rose-500';
-          connText.textContent = `Room error: ${err?.message || 'connection failed'}`;
+          connText.textContent = `Room error: ${err.type || 'connection failed'}`;
         });
       } catch (err) {
-        console.warn('MQTT host init failed:', err);
+        console.warn('PeerJS host init failed:', err);
         connDot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-amber-400';
         connText.textContent = 'Offline mode (use Test Mode)';
       }
@@ -1818,7 +1522,6 @@
           });
           state.leaderRounds = 0;
           state.currentLeader = null;
-          stopCaptioningBanterTimer();
           resetGameTimer();
           renderHost();
           broadcastState();
@@ -1865,7 +1568,15 @@
 
     function broadcastState() {
       const payload = getPublicStateForClients();
-      publishJson(getTopicState(), { type: 'STATE', payload }, true);
+      rawConns.forEach(conn => {
+        if (conn && conn.open) {
+          try {
+            conn.send({ type: 'STATE', payload });
+          } catch (err) {
+            console.warn('Broadcast send failed:', err);
+          }
+        }
+      });
     }
 
     function sendClaimToHost(conn) {
@@ -1941,7 +1652,6 @@
         state.submissions = {};
         state.roundTwists.underdog = {};
         state.roundTwists.steal = {};
-        startCaptioningBanterTimer();
         renderHost();
         broadcastState();
       }
@@ -1981,7 +1691,6 @@
           state.roundTwists.steal[msg.from] = true;
         }
 
-        updateSlowPlayerBanter();
         renderHost();
         broadcastState();
       }
@@ -2090,7 +1799,6 @@
           metrics
         };
         state.phase = 'round_over';
-        stopCaptioningBanterTimer();
         if (typeof confetti === 'function') {
           confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 } });
         }
@@ -2104,7 +1812,6 @@
         state.joinedPlayers.push('Craig', 'Vickie');
       }
       startGameTimer();
-      stopCaptioningBanterTimer();
       state.round += 1;
       state.selectedMeme = null;
       state.submissions = {};
@@ -2134,7 +1841,6 @@
         showToast('No answers locked in yet!');
         return;
       }
-      stopCaptioningBanterTimer();
       state.revealedOptions = shuffle(entries.map(([playerName, text], idx) => ({
         id: `opt_${Date.now()}_${idx}`,
         text,
@@ -2306,7 +2012,6 @@
                 </div>
               `;
             }).join('');
-            updateSlowPlayerBanter();
           } else {
             lockPanel.classList.add('hidden');
             revealPanel.classList.remove('hidden');
@@ -2437,67 +2142,23 @@
     }
 
     function connectPlayerToHost() {
-      if (!mqttClient) return;
-      hostConn = {
-        open: Boolean(mqttClient.connected),
-        send: (msg) => publishJson(getTopicHostIn(), msg, false)
-      };
-      if (mqttClient.connected) {
-        document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-emerald-400';
-        document.getElementById('playerConnText').textContent = `Connected to ${roomCode}`;
-        if (myName) {
-          mqttClient.subscribe(getTopicPlayerIn(myName));
-          sendClaimToHost(hostConn);
-          startClaimRetryLoop();
-        }
-      }
-    }
-
-    function schedulePlayerReconnect() {
-      // MQTT client auto-reconnects via reconnectPeriod
-    }
-
-    function initPlayer(code) {
-      roomCode = code.toUpperCase();
-      const savedName = loadSavedPlayerName();
-      if (savedName && PLAYERS.includes(savedName)) {
-        myName = savedName;
-      }
-
+      if (!peer || peer.destroyed) return;
       try {
-        const clientId = `yoxalls-p-${roomCode}-${Math.random().toString(16).slice(2, 8)}`;
-        mqttClient = mqtt.connect(MQTT_BROKER_URL, {
-          clientId,
-          clean: true,
-          reconnectPeriod: 2000
-        });
+        if (hostConn && hostConn.open) return;
+        const conn = peer.connect(`yoxalls2026-${roomCode}`, { reliable: true });
+        hostConn = conn;
 
-        hostConn = {
-          open: false,
-          send: (msg) => publishJson(getTopicHostIn(), msg, false)
-        };
-
-        mqttClient.on('connect', () => {
-          hostConn.open = true;
-          mqttClient.subscribe(getTopicState());
-          if (myName) mqttClient.subscribe(getTopicPlayerIn(myName));
+        conn.on('open', () => {
           document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-emerald-400';
           document.getElementById('playerConnText').textContent = `Connected to ${roomCode}`;
           if (myName) {
-            sendClaimToHost(hostConn);
+            sendClaimToHost(conn);
             startClaimRetryLoop();
           }
         });
 
-        mqttClient.on('message', (topic, message) => {
-          let msg = null;
-          try {
-            msg = JSON.parse(message.toString());
-          } catch (_) {
-            return;
-          }
+        conn.on('data', (msg) => {
           if (!msg || !msg.type) return;
-
           if (msg.type === 'CLAIM_ACK' && msg.name === myName) {
             playerClaimConfirmed = true;
             stopClaimRetryLoop();
@@ -2521,7 +2182,7 @@
               playerClaimConfirmed = true;
               stopClaimRetryLoop();
             } else if (myName && playerStateSnapshot.phase === 'lobby') {
-              sendClaimToHost(hostConn);
+              sendClaimToHost(conn);
             }
 
             if (
@@ -2556,19 +2217,60 @@
           }
         });
 
-        mqttClient.on('reconnect', () => {
+        conn.on('close', () => {
           playerClaimConfirmed = false;
-          hostConn.open = false;
-          document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-          document.getElementById('playerConnText').textContent = 'Reconnecting...';
+          document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-rose-500';
+          document.getElementById('playerConnText').textContent = 'Reconnecting to host...';
+          schedulePlayerReconnect();
         });
 
-        mqttClient.on('error', (err) => {
-          document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-rose-500';
-          document.getElementById('playerConnText').textContent = `Network note: ${err?.message || 'error'}`;
+        conn.on('error', () => {
+          schedulePlayerReconnect();
         });
       } catch (err) {
-        console.warn('MQTT init failed:', err);
+        console.warn('Player connect failed:', err);
+        schedulePlayerReconnect();
+      }
+    }
+
+    function schedulePlayerReconnect() {
+      if (playerReconnectTimer) return;
+      playerReconnectTimer = setTimeout(() => {
+        playerReconnectTimer = null;
+        if (peer && !peer.destroyed && !peer.disconnected) {
+          connectPlayerToHost();
+        }
+      }, 2200);
+    }
+
+    function initPlayer(code) {
+      roomCode = code.toUpperCase();
+      const savedName = loadSavedPlayerName();
+      if (savedName && PLAYERS.includes(savedName)) {
+        myName = savedName;
+      }
+
+      try {
+        peer = new Peer();
+
+        peer.on('open', () => {
+          connectPlayerToHost();
+        });
+
+        peer.on('disconnected', () => {
+          playerClaimConfirmed = false;
+          document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          document.getElementById('playerConnText').textContent = 'Reconnecting signaling...';
+          try { peer.reconnect(); } catch (_) {}
+        });
+
+        peer.on('error', (err) => {
+          document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-rose-500';
+          document.getElementById('playerConnText').textContent = `Network note: ${err.type}`;
+          schedulePlayerReconnect();
+        });
+      } catch (err) {
+        console.warn('PeerJS WebSockets blocked in this preview environment:', err);
         document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-amber-400';
         document.getElementById('playerConnText').textContent = 'Offline in preview (works live on GitHub Pages)';
       }
