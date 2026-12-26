@@ -418,8 +418,11 @@
 
     const STORAGE_KEY = 'yoxalls_2026_state_v1';
     const urlParams = new URLSearchParams(location.search);
-    const roomCode = (urlParams.get('room') || localStorage.getItem('yoxalls_room') || generateRoomCode()).toUpperCase();
-    localStorage.setItem('yoxalls_room', roomCode);
+    const hasExplicitRoomParam = Boolean(urlParams.get('room'));
+    let roomCode = (urlParams.get('room') || generateRoomCode()).toUpperCase();
+    try {
+      localStorage.setItem('yoxalls_room', roomCode);
+    } catch (_) {}
 
     let role = urlParams.get('role') === 'phone' ? 'phone' : 'host';
     let myPlayerId = localStorage.getItem('yoxalls_player_' + roomCode) || null;
@@ -560,6 +563,17 @@
         localStorage.removeItem('yoxalls_player_' + roomCode);
       } catch (_) {}
 
+      // Rotate to a brand-new room code on host reset (unless pinned by URL param)
+      const oldRoomCode = roomCode;
+      if (role === 'host' && !hasExplicitRoomParam) {
+        let nextCode = generateRoomCode();
+        if (nextCode === oldRoomCode) nextCode = generateRoomCode();
+        roomCode = nextCode;
+        try {
+          localStorage.setItem('yoxalls_room', roomCode);
+        } catch (_) {}
+      }
+
       state = defaultState();
       myPlayerId = null;
       activeFolderId = null;
@@ -576,13 +590,21 @@
       peerConns.forEach(c => {
         if (c && c.open) {
           try {
-            c.send({ type: 'ROOM_RESET', state });
+            c.send({ type: 'ROOM_RESET', state, nextRoomCode: roomCode });
             c.send({ type: 'STATE_SYNC', state });
           } catch (_) {}
         }
       });
 
-      setStatus('Room reset — ready for phones');
+      if (role === 'host' && roomCode !== oldRoomCode) {
+        try { peer?.destroy(); } catch (_) {}
+        peer = null;
+        peerConns = [];
+        initPeer();
+      }
+
+      renderQrCodes();
+      setStatus('Room reset — new code ' + roomCode);
       renderAll();
     }
 
@@ -1030,7 +1052,7 @@
         joinView.classList.remove('hidden');
         const rosterGrid = document.getElementById('phoneRosterGrid');
         rosterGrid.innerHTML = FAMILY.map(p => `
-          <button type="button" data-player-id="${p.id}" class="phone-claim-btn flex items-center gap-3 p-3.5 rounded-2xl bg-slate-950/75 border border-slate-700 hover:border-amber-300 text-left cursor-pointer">
+          <button type="button" onclick="claimPlayer('${p.id}')" class="phone-claim-btn flex items-center gap-3 p-3.5 rounded-2xl bg-slate-950/75 border border-slate-700 hover:border-amber-300 text-left cursor-pointer">
             <img src="${p.avatar}" alt="${p.name}" onerror="this.src='${makeFallbackSvg(p.name)}'" class="w-11 h-11 rounded-full object-cover pointer-events-none" />
             <div class="pointer-events-none">
               <div class="font-bold text-sm text-white">${p.name}</div>
@@ -1038,16 +1060,6 @@
             </div>
           </button>
         `).join('');
-        if (!rosterGrid.dataset.boundClaim) {
-          rosterGrid.dataset.boundClaim = '1';
-          rosterGrid.addEventListener('click', (e) => {
-            const btn = e.target.closest('[data-player-id]');
-            if (!btn) return;
-            e.preventDefault();
-            const pid = btn.getAttribute('data-player-id');
-            claimPlayer(pid);
-          });
-        }
         return;
       }
 
