@@ -6,348 +6,312 @@
   <title>Meme the Yoxalls 2026</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
+    :root {
+      --bg-deep: #070d1c;
+      --card-bg: rgba(13, 23, 46, 0.88);
+      --card-border: rgba(148, 163, 184, 0.16);
+    }
     html, body {
-      background-color: #060b19;
-      color: #f8fafc;
-      min-height: 100vh;
       margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #122144 0%, #070d1c 58%, #040711 100%);
+      color: #f8fafc;
       font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       overflow-x: hidden;
     }
     .glass-card {
-      background: rgba(15, 23, 42, 0.82);
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      backdrop-filter: blur(10px);
-    }
-    .christmas-lights {
-      display: flex;
-      justify-content: space-around;
-      padding: 6px 12px;
-      background: linear-gradient(90deg, #060b19, #0f172a, #060b19);
-      border-bottom: 1px solid rgba(255,255,255,0.06);
-    }
-    .bulb {
-      width: 9px;
-      height: 9px;
-      border-radius: 9999px;
-      animation: twinkle 2.2s infinite ease-in-out;
-    }
-    @keyframes twinkle {
-      0%, 100% { opacity: 0.35; transform: scale(0.92); }
-      50% { opacity: 1; transform: scale(1.15); }
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(12px);
+      border-radius: 1.25rem;
     }
     .snow-dot {
       position: fixed;
-      top: -12px;
+      top: -10px;
       border-radius: 9999px;
-      background: rgba(255, 255, 255, 0.75);
+      background: rgba(255, 255, 255, 0.72);
       pointer-events: none;
       z-index: 1;
       animation: fall linear infinite;
     }
     @keyframes fall {
-      to { transform: translateY(105vh); }
+      to {
+        transform: translateY(108vh);
+      }
+    }
+    .lights-wire {
+      display: flex;
+      justify-content: space-around;
+      padding: 6px 12px 0;
+      pointer-events: none;
+    }
+    .bulb {
+      width: 9px;
+      height: 13px;
+      border-radius: 9999px;
+      animation: twinkle 2.2s ease-in-out infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.45; transform: scale(0.92); }
+      50% { opacity: 1; transform: scale(1.12); }
+    }
+    .folder-picked {
+      outline: 3px solid #22c55e !important;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.25);
     }
   </style>
 </head>
 <body class="relative">
-  <!-- Festive Lights -->
-  <div id="lightsBar" class="christmas-lights relative z-20"></div>
+  <!-- Festive top lights -->
+  <div id="festiveLights" class="lights-wire relative z-20"></div>
 
   <div class="relative z-10 max-w-7xl mx-auto px-4 py-4 space-y-4">
     <!-- Top Banner & Controls -->
-    <header class="glass-card rounded-3xl p-4 space-y-3">
-      <div class="relative w-full h-36 sm:h-48 md:h-52 rounded-2xl bg-slate-950/90 border border-slate-800 overflow-hidden flex items-center justify-center">
+    <header class="glass-card p-3 sm:p-4 space-y-3">
+      <div class="w-full h-36 sm:h-48 md:h-52 rounded-xl bg-slate-950/70 border border-white/10 flex items-center justify-center overflow-hidden relative">
         <img
           id="bannerImg"
           src="banner.png"
-          alt="Meme the Yoxalls 2026 Banner"
+          alt="Meme the Yoxalls 2026"
+          class="max-h-full max-w-full w-auto h-auto object-contain"
           onerror="handleBannerError(this)"
-          class="max-h-full max-w-full object-contain mx-auto"
         />
         <div id="bannerFallback" class="hidden text-center px-4">
-          <div class="text-xs uppercase tracking-[0.25em] text-amber-300 font-bold">Festive Family Edition</div>
-          <div class="text-2xl sm:text-4xl font-black tracking-tight text-white">MEME THE YOXALLS 2026</div>
-          <div class="text-xs text-slate-400">Everyone is a meme — scan the QR code to join</div>
+          <div class="text-2xl sm:text-4xl font-black tracking-tight text-amber-300">MEME THE YOXALLS 2026</div>
+          <div class="text-xs sm:text-sm text-slate-300 mt-1">Everyone is a meme — family party edition</div>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <span id="roomBadge" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-black tracking-wider text-amber-300">ROOM ------</span>
-          <span id="statusText" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-slate-300">Ready</span>
-          <span id="timerBadge" class="px-3 py-1.5 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-xs font-mono font-bold text-emerald-300">00:00</span>
+        <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+          <span id="roomBadge" class="px-3 py-1.5 rounded-full bg-slate-900/90 border border-white/15 font-mono font-bold text-amber-300">ROOM ------</span>
+          <span id="statusBadge" class="px-3 py-1.5 rounded-full bg-slate-900/90 border border-white/10 text-emerald-300">Room live — ready for phones</span>
+          <span id="timerBadge" class="px-3 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-400/30 font-mono font-bold text-emerald-300">00:00</span>
         </div>
-        <div id="hostControls" class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="toggleRole()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-bold text-white cursor-pointer">Switch Phone/Host</button>
-          <button type="button" id="testModeBtn" onclick="toggleTestMode()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 cursor-pointer">Test Mode: Off</button>
-          <button type="button" onclick="copyInviteLink()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 cursor-pointer">Copy Link</button>
-          <button type="button" onclick="resetGame()" class="px-3 py-1.5 rounded-xl bg-rose-900/80 hover:bg-rose-800 border border-rose-500/40 text-xs font-bold text-rose-100 cursor-pointer">Reset</button>
+
+        <div id="hostControls" class="flex flex-wrap items-center gap-2 text-xs sm:text-sm">
+          <button id="toggleViewBtn" onclick="toggleRoleView()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold transition">Switch Phone/Host</button>
+          <button id="testModeBtn" onclick="toggleTestMode()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 font-semibold transition">Test Mode: Off</button>
+          <button onclick="copyJoinLink()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 font-semibold transition">Copy Link</button>
+          <button onclick="resetGame()" class="px-3.5 py-1.5 rounded-xl bg-rose-900/80 hover:bg-rose-800 border border-rose-400/30 font-semibold transition">Reset</button>
         </div>
       </div>
     </header>
 
     <!-- HOST VIEW -->
     <main id="hostView" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-      <!-- Left Column: Lobby + Scoring Twists -->
+      <!-- Left Column: Lobby + Scoring -->
       <div class="lg:col-span-8 flex flex-col gap-4">
-        <section class="glass-card rounded-3xl p-5 flex-1 flex flex-col justify-between gap-4">
-          <div class="flex flex-wrap items-start justify-between gap-3">
+        <section class="glass-card p-5 flex-1 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
-              <span class="inline-block px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-[11px] font-black tracking-wider text-amber-300 uppercase">Family Party Mode</span>
-              <h1 class="text-2xl sm:text-3xl font-black text-white mt-1">Who's playing tonight?</h1>
-              <p class="text-sm text-slate-400">Phones scan the QR code to sign in, or toggle Test Mode to simulate claims.</p>
+              <span class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 mb-1">Family Party Mode</span>
+              <h1 class="text-2xl sm:text-3xl font-black tracking-tight">Who's playing tonight?</h1>
+              <p class="text-sm text-slate-300">Phones scan the QR code to sign in, or toggle Test Mode to simulate claims.</p>
             </div>
-            <button type="button" onclick="startNextRound()" class="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm cursor-pointer">Start Round →</button>
+            <div class="flex items-center gap-2">
+              <button onclick="startRound()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition">Start Round →</button>
+              <button onclick="advanceToJudging()" class="px-3.5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition">Judge / Reveal</button>
+            </div>
           </div>
 
           <div id="lobbyRoster" class="grid grid-cols-2 sm:grid-cols-3 gap-3 flex-1"></div>
+
+          <!-- Active Round Stage on Host -->
+          <div id="hostRoundStage" class="mt-4 p-4 rounded-2xl bg-slate-950/70 border border-white/10 hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="text-sm font-bold text-amber-300" id="hostRoundTitle">Round 1</div>
+              <div class="text-xs text-slate-300" id="hostRoundSubtitle">Waiting for target folder…</div>
+            </div>
+            <div id="hostSubmissionsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3"></div>
+          </div>
         </section>
 
-        <section class="glass-card rounded-3xl p-5 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-black text-amber-300">✨ How Scoring &amp; Comebacks Work</h2>
+        <section class="glass-card p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-extrabold text-amber-300">✨ How Scoring &amp; Comebacks Work</h2>
             <span class="text-xs text-slate-400">Friendly jeopardy</span>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div class="rounded-2xl p-3 bg-slate-950/75 border border-slate-800">
-              <div class="font-bold text-emerald-300 mb-1">⚡ 2x Underdog Double-Down</div>
-              <p class="text-slate-300">Last place (2+ pts behind) can double a win to <strong class="text-white">+2 pts</strong> with zero extra risk.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+            <div class="p-3.5 rounded-xl bg-slate-950/65 border border-white/10">
+              <div class="font-bold text-emerald-300">⚡ 2x Underdog Double-Down</div>
+              <p class="text-slate-300 mt-1">Last place (2+ pts behind) can double a win to <strong class="text-white">+2 pts</strong> with zero extra risk.</p>
             </div>
-            <div class="rounded-2xl p-3 bg-slate-950/75 border border-slate-800">
-              <div class="font-bold text-amber-300 mb-1">🥷 Steal Gamble (1x / game)</div>
-              <p class="text-slate-300">Win to steal <strong class="text-white">+1 pt</strong> from the leader; miss and drop <strong class="text-white">-1 pt</strong> (min 0).</p>
+            <div class="p-3.5 rounded-xl bg-slate-950/65 border border-white/10">
+              <div class="font-bold text-amber-300">🥷 Steal Gamble (1x / game)</div>
+              <p class="text-slate-300 mt-1">Win to steal <strong class="text-white">+1 pt</strong> from the leader; miss and drop <strong class="text-white">-1 pt</strong> (min 0).</p>
             </div>
-            <div class="rounded-2xl p-3 bg-slate-950/75 border border-slate-800">
-              <div class="font-bold text-rose-300 mb-1">🎯 Crown Bounty</div>
-              <p class="text-slate-300">2-win streaks or 1st place put a target on the crown for <strong class="text-white">+1 bonus pt</strong>.</p>
+            <div class="p-3.5 rounded-xl bg-slate-950/65 border border-white/10">
+              <div class="font-bold text-rose-300">🎯 Crown Bounty</div>
+              <p class="text-slate-300 mt-1">2-win streaks or 1st place put a target on the crown for <strong class="text-white">+1 bonus pt</strong>.</p>
             </div>
-            <div class="rounded-2xl p-3 bg-slate-950/75 border border-slate-800">
-              <div class="font-bold text-fuchsia-300 mb-1">🎲 Chaos Swap (1x / game)</div>
-              <p class="text-slate-300">Bottom player can force a spicy round with <strong class="text-white">+1 bonus pt</strong> to the winner.</p>
+            <div class="p-3.5 rounded-xl bg-slate-950/65 border border-white/10">
+              <div class="font-bold text-fuchsia-300">🎲 Chaos Swap (1x / game)</div>
+              <p class="text-slate-300 mt-1">Bottom player can force a spicy round with <strong class="text-white">+1 bonus pt</strong> to the winner.</p>
             </div>
           </div>
         </section>
       </div>
 
-      <!-- Right Column: Leaderboard + QR -->
-      <aside class="lg:col-span-4 flex flex-col gap-4">
-        <section class="glass-card rounded-3xl p-5 flex-1 flex flex-col justify-between gap-4">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <h2 class="text-lg font-black text-white">🏆 Leaderboard</h2>
-              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-[11px] font-bold text-emerald-300">Xmas Live</span>
-            </div>
-            <div id="leaderboardList" class="space-y-2"></div>
+      <!-- Right Column: Leaderboard + Always-On QR -->
+      <aside class="lg:col-span-4 glass-card p-5 flex flex-col justify-between gap-5">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xl font-black">🏆 Leaderboard</h2>
+            <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-semibold">Xmas Live</span>
           </div>
+          <div id="leaderboardList" class="space-y-2.5"></div>
+        </div>
 
-          <div class="pt-3 border-t border-slate-800 flex flex-col items-center gap-2">
-            <div class="w-full flex items-center justify-between text-xs">
-              <span class="font-bold text-amber-300">🎁 SCAN TO JOIN / REJOIN</span>
-              <span class="px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-semibold">Always On</span>
-            </div>
-            <div id="qrBox" class="p-3 rounded-2xl bg-white"></div>
-            <p class="text-[11px] text-slate-400 text-center">Dropped out? Scan anytime to jump back in.</p>
+        <div class="pt-4 border-t border-white/10 text-center space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-extrabold text-amber-300">🎁 SCAN TO JOIN / REJOIN</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 font-semibold">Always On</span>
           </div>
-        </section>
+          <div class="bg-white p-3 rounded-2xl inline-flex items-center justify-center shadow-lg">
+            <img id="qrCodeImg" src="" alt="Join QR Code" class="w-44 h-44 object-contain" />
+          </div>
+          <p class="text-xs text-slate-400">Dropped out? Scan anytime to jump back in.</p>
+        </div>
       </aside>
     </main>
 
     <!-- PHONE VIEW -->
-    <section id="phoneView" class="hidden glass-card rounded-3xl p-5 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-        <div>
-          <div class="text-xs uppercase tracking-wider text-amber-300 font-bold">Phone Controller</div>
-          <div id="phoneIdentityBadge" class="text-lg font-black text-white">Not signed in</div>
+    <main id="phoneView" class="hidden space-y-4">
+      <div class="glass-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xs uppercase tracking-wider text-slate-400">Player</span>
+          <span id="phoneIdentityBadge" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 font-bold text-sm">Not signed in</span>
         </div>
-        <button type="button" onclick="switchPlayerIdentity()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">Switch Player</button>
+        <button id="switchIdentityBtn" onclick="switchPlayerIdentity()" class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-xs font-semibold">Switch Player</button>
       </div>
 
-      <div id="phoneJoinView" class="space-y-3">
-        <p class="text-sm text-slate-300">Tap your name to claim your seat in this room:</p>
+      <!-- Step 1: Claim Player -->
+      <section id="phoneJoinView" class="glass-card p-5 space-y-3">
+        <div class="text-lg font-black">Tap your name to join</div>
         <div id="phoneRosterGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
-      </div>
+      </section>
 
-      <div id="phoneActiveView" class="hidden space-y-4">
-        <div class="rounded-2xl p-4 bg-slate-950/80 border border-emerald-500/30 flex items-center justify-between gap-3">
+      <!-- Step 2: Folder Picker (Round Host picks target, others can also open folders) -->
+      <section id="phoneFolderView" class="glass-card p-5 hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
           <div>
-            <div class="text-xs text-emerald-300 font-bold uppercase">Signed In</div>
-            <div id="phoneActiveName" class="text-xl font-black text-white">Player</div>
-            <div id="phoneRoundStatus" class="text-xs text-slate-400 mt-0.5">Waiting for the round host to pick a meme…</div>
+            <h2 id="folderPickerTitle" class="text-xl font-black text-amber-300">Pick who the meme is about</h2>
+            <p id="folderPickerSubtitle" class="text-xs text-slate-300">You can't pick your own folder.</p>
           </div>
-          <div id="phoneScorePill" class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-amber-300 font-black text-sm">0 pts</div>
+          <span id="roundHostPill" class="text-xs px-2.5 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-200 font-semibold"></span>
         </div>
+        <div id="phoneFolderPicker" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+      </section>
 
-        <div id="phoneFolderPicker" class="space-y-2"></div>
-        <div id="phoneCaptionPicker" class="hidden space-y-3 rounded-2xl p-4 bg-slate-950/85 border border-amber-400/35">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div id="captionPickerTitle" class="text-sm font-black text-amber-300">Choose a caption</div>
-              <div id="captionPickerMeta" class="text-xs text-slate-400">Tap a caption to submit for this round</div>
-            </div>
-            <button type="button" onclick="closeCaptionPicker()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">Back</button>
+      <!-- Step 3: Caption Picker -->
+      <section id="phoneCaptionView" class="glass-card p-5 hidden space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 id="captionTargetHeading" class="text-xl font-black text-emerald-300">Choose your caption</h2>
+            <p id="captionFolderLabel" class="text-xs text-slate-300"></p>
           </div>
-          <div id="captionOptionsList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
-            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-              <input id="underdogToggle" type="checkbox" class="rounded border-slate-600 bg-slate-900 text-emerald-400" />
-              <span>⚡ 2x Underdog Double-Down</span>
-            </label>
-            <button type="button" id="submitCaptionBtn" onclick="submitSelectedCaption()" disabled class="px-4 py-2 rounded-xl bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer">Lock In Caption</button>
-          </div>
+          <button onclick="backToFolders()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-xs font-semibold">← Folders</button>
         </div>
-        <div id="phoneSubmissionBanner" class="hidden rounded-2xl p-3 bg-emerald-950/60 border border-emerald-500/40 text-xs text-emerald-200"></div>
-      </div>
-    </section>
+        <div id="captionOptionsList" class="space-y-2"></div>
+        <button id="submitCaptionBtn" onclick="submitSelectedCaption()" disabled class="w-full py-3 rounded-xl bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 text-slate-950 font-black text-sm transition">Lock In Caption</button>
+        <div id="captionSubmittedBanner" class="hidden p-3 rounded-xl bg-emerald-950/70 border border-emerald-400/40 text-emerald-200 text-sm font-semibold"></div>
+      </section>
+
+      <!-- Step 4: Judging View -->
+      <section id="phoneJudgingView" class="glass-card p-5 hidden space-y-3">
+        <h2 class="text-xl font-black text-amber-300">🏆 Judge the Round</h2>
+        <p class="text-xs text-slate-300">Tap the winning caption to award points and start the next round.</p>
+        <div id="phoneJudgingList" class="space-y-2"></div>
+      </section>
+    </main>
   </div>
 
   <script>
     const FAMILY = [
-      { id: 'craig', name: 'Craig', initials: 'CR' },
-      { id: 'vickie', name: 'Vickie', initials: 'VI' },
-      { id: 'olivia', name: 'Olivia', initials: 'OL' },
-      { id: 'darcy', name: 'Darcy', initials: 'DA' },
-      { id: 'rose', name: 'Rose', initials: 'RO' },
-      { id: 'steve', name: 'Steve', initials: 'ST' }
+      { id: 'craig', name: 'Craig', initials: 'CR', role: 'IT / Dad' },
+      { id: 'vickie', name: 'Vickie', initials: 'VI', role: 'Boss / Mum' },
+      { id: 'olivia', name: 'Olivia', initials: 'OL', role: 'Hair & Gossip' },
+      { id: 'darcy', name: 'Darcy', initials: 'DA', role: 'Sociology' },
+      { id: 'rose', name: 'Rose', initials: 'RO', role: 'Nanna' },
+      { id: 'steve', name: 'Steve', initials: 'ST', role: 'Grampy' }
     ];
 
-    const CAPTIONS_BY_PERSON = {
-      craig: {
-        fun: [
-          'Craig, IT genius, defeated by the TV remote',
-          'Craig asking "have you tried turning it off and on again?" to a crying child',
-          'When the Wi-Fi drops and five heads slowly turn to Craig',
-          'Craig saying "it\'s a two minute job" and vanishing until Easter',
-          'Craig explaining the new router to people who only asked for the password'
-        ],
-        rude: [
-          'Craig calling it his "joystick" and being asked to leave the room',
-          'Craig spending 40 minutes on the toilet "checking emails"',
-          'Craig walking round in his pants as if they\'re formal wear',
-          'Craig\'s dad dancing, which should carry an 18 certificate'
-        ]
-      },
-      vickie: {
-        fun: [
-          'Vickie saying "you look peaceful" to Craig while he naps on the sofa',
-          'When Vickie uses her calm work voice and everyone knows they\'re in trouble',
-          'Vickie taking a work call in her soft voice seconds after screaming up the stairs',
-          'Vickie choosing the music for your funeral because you left a wet towel on the bed'
-        ],
-        rude: [
-          'Vickie coming home from work and announcing she needs gin, a bra off and silence',
-          'Vickie using her soothing funeral voice to tell Craig he\'s being a knob',
-          'Vickie on her third prosecco ranking the family by who annoys her most',
-          'Vickie buying sexy underwear and then wearing the big comfy knickers anyway'
-        ]
-      },
-      olivia: {
-        fun: [
-          'Olivia saying "who cut your hair?" knowing full well it was her',
-          'Olivia offering a "tiny trim" and you leaving with a completely new identity',
-          'Olivia charging the family "mates rates" which is somehow full price',
-          'Olivia, 21, fully grown adult, shouting "MUM, she started it"'
-        ],
-        rude: [
-          'Olivia doing a full head of highlights with the hangover from hell',
-          'Olivia saying "I\'m only having one" at the start of a three-day event',
-          'Olivia crawling in at 4am with one shoe and half a kebab',
-          'Olivia after one WKD too many, offering the dog a perm'
-        ]
-      },
-      darcy: {
-        fun: [
-          'Darcy analysing the media representation of Grampy\'s war stories',
-          'Darcy explaining that Nanna\'s posh voice is a "social construct"',
-          'Darcy doing A level revision by watching six hours of reality telly',
-          'Darcy writing an essay titled "My Family: A Case Study in Chaos"'
-        ],
-        rude: []
-      },
-      rose: {
-        fun: [
-          'Nanna Rose pronouncing Lidl as "Lee-dell"',
-          'Rose saying "one doesn\'t" immediately before one absolutely does',
-          'Rose saying "we holiday abroad" about a caravan in Rhyl',
-          'Rose telling the neighbours Craig "works in technology, like the Pentagon"'
-        ],
-        rude: [
-          'Nanna Rose saying "pardon my French" and then not speaking any French',
-          'Rose breaking wind and looking accusingly at the dog, in a posh voice',
-          'Nanna calling someone a "complete and utter arse" with perfect diction',
-          'Rose asking Craig to delete her search for "hunky firemen"'
-        ]
-      },
-      steve: {
-        fun: [
-          '"During the war..." and everyone suddenly needs the toilet',
-          'Steve comparing the queue at Aldi to life at sea',
-          'Grampy saluting the microwave when it pings',
-          'Steve insisting he can navigate without the sat nav, ending up in Wales'
-        ],
-        rude: [
-          '"During the war..." followed by a story that gets Grampy sent to the kitchen',
-          'Grampy saying "all hands on deck" and Nanna slapping them away',
-          'Grampy releasing a fart so big he shouts "man overboard!"',
-          'Steve calling bedtime "going below deck" with a horrible grin'
-        ]
-      }
-    };
-
-    const SHARED_CAPTIONS = {
+    const CAPTIONS = {
+      craig: [
+        'Craig, IT genius, defeated by the TV remote',
+        'Craig asking "have you tried turning it off and on again?" to a crying child',
+        'Craig spending 40 minutes on the toilet "checking emails"',
+        'Craig offering to show Vickie his hard drive'
+      ],
+      vickie: [
+        'Vickie using her calm work voice and everyone knows they\'re in trouble',
+        'Vickie coming home from work and announcing she needs gin, a bra off and silence',
+        'Vickie choosing the music for your funeral because you left a wet towel on the bed'
+      ],
+      olivia: [
+        'Olivia offering a "tiny trim" and you leaving with a completely new identity',
+        'Olivia crawling in at 4am with one shoe and half a kebab',
+        'Olivia charging the family "mates rates" which is somehow full price'
+      ],
+      darcy: [
+        'Darcy analysing the media representation of Grampy\'s war stories',
+        'Darcy calling it sociology research when she\'s just being nosy',
+        'Darcy writing an essay titled "My Family: A Case Study in Chaos"'
+      ],
+      rose: [
+        'Nanna Rose pronouncing Lidl as "Lee-dell"',
+        'Rose calling a sausage roll "a pork en croute"',
+        'Nanna calling someone a "complete and utter arse" with perfect diction'
+      ],
+      steve: [
+        '"During the war..." and everyone suddenly needs the toilet',
+        'Steve comparing the queue at Aldi to life at sea',
+        'Grampy saluting the microwave when it pings'
+      ],
       family: [
         'The family group chat at 7am: 46 messages, no information',
         'Christmas dinner: one funeral joke, two door slams and a war story',
-        'When nobody will admit who finished the Baileys',
         'Six people, one bathroom, and Grampy\'s just gone in with the paper'
-      ],
-      afterDark: [
-        'Vickie saying she likes a stiff one after work, and meaning a gin',
-        'Craig clearing his browser history with the speed of a true professional',
-        'Rose, very posh, after three sherries, swearing like a docker',
-        'Nanna and Grampy\'s safe word being "Portsmouth"'
       ]
     };
 
-    let activeFolderKey = null;
-    let selectedCaptionText = null;
-    let folderLockedUntil = 0;
-
-    const CHANNEL_NAME = 'yoxalls_2026_sync';
-    const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel(CHANNEL_NAME) : null;
-
-    function randomRoomCode() {
+    function generateRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let out = '';
-      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
-      return out;
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
     }
 
     const urlParams = new URLSearchParams(window.location.search);
-    let roomCode = (urlParams.get('room') || '').toUpperCase() || randomRoomCode();
-    let role = urlParams.get('role') === 'phone' ? 'phone' : 'host';
+    const hasExplicitRoom = urlParams.has('room');
+    const requestedRole = urlParams.get('role');
+    let roomCode = (urlParams.get('room') || generateRoomCode()).toUpperCase();
+    let role = requestedRole === 'phone' ? 'phone' : 'host';
     let testMode = false;
-    let myPlayerId = null;
-    let peer = null;
-    let hostConn = null;
-    let peerConns = [];
-    let claimRetryTimer = null;
-    let phonePeerBound = false;
-    let timerInterval = null;
 
     function defaultState() {
+      const scores = {};
+      const signedIn = {};
+      const streaks = {};
+      FAMILY.forEach(p => {
+        scores[p.id] = 0;
+        signedIn[p.id] = false;
+        streaks[p.id] = 0;
+      });
       return {
         roomCode,
-        phase: 'lobby',
         round: 0,
-        hostId: null,
+        phase: 'lobby', // lobby | picking_target | picking_captions | judging
+        hostPlayerId: 'craig',
         targetPersonId: null,
-        signedIn: {},
-        scores: Object.fromEntries(FAMILY.map(p => [p.id, 0])),
-        submissions: {},
-        startedAt: Date.now()
+        scores,
+        signedIn,
+        streaks,
+        submissions: {}, // playerId -> { playerId, folderId, caption }
+        winnerId: null
       };
     }
 
@@ -356,13 +320,11 @@
         const raw = localStorage.getItem('yoxalls_state_' + roomCode);
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
-        return { ...defaultState(), ...parsed, submissions: parsed.submissions || {}, roomCode };
+        return Object.assign(defaultState(), parsed);
       } catch (_) {
         return defaultState();
       }
     }
-
-    let state = loadState();
 
     function saveState() {
       try {
@@ -370,96 +332,45 @@
       } catch (_) {}
     }
 
-    function setStatus(msg) {
-      const el = document.getElementById('statusText');
-      if (el) el.textContent = msg;
-    }
+    let state = loadState();
+    let myPlayerId = null;
+    try {
+      myPlayerId = localStorage.getItem('yoxalls_player_' + roomCode) || null;
+    } catch (_) {}
 
-    function getAvatarCandidates(player) {
-      return [
-        `${player.id}.jpg`,
-        `${player.id}.jpeg`,
-        `${player.id}.png`,
-        `assets/${player.id}.jpg`,
-        `assets/${player.id}.png`
-      ];
-    }
+    let activeFolderId = null;
+    let selectedCaption = null;
+    let folderLockedUntil = 0;
+    let targetLockedUntil = 0;
+    let lastFolderTapAt = 0;
+    let timerSeconds = 0;
+    let timerInterval = null;
 
-    function handleAvatarError(img, playerId) {
-      const player = FAMILY.find(p => p.id === playerId);
-      if (!player) return;
-      const candidates = getAvatarCandidates(player);
-      const nextIdx = Number(img.dataset.avatarIdx || '0') + 1;
-      if (nextIdx < candidates.length) {
-        img.dataset.avatarIdx = String(nextIdx);
-        img.src = candidates[nextIdx];
-        return;
+    // Sync channels
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('yoxalls_2026_sync') : null;
+    let peer = null;
+    let hostConn = null;
+    let peerConns = [];
+    let claimRetryTimer = null;
+
+    function sendSyncMessage(payload) {
+      const msg = Object.assign({ roomCode }, payload);
+      if (channel) {
+        try { channel.postMessage(msg); } catch (_) {}
       }
-      const fallback = document.createElement('div');
-      fallback.className = img.className + ' bg-slate-800 text-amber-300 font-black flex items-center justify-center';
-      fallback.textContent = player.initials;
-      img.replaceWith(fallback);
-    }
-
-    function handleBannerError(img) {
-      const nextIdx = Number(img.dataset.bannerIdx || '0') + 1;
-      const candidates = ['banner.png', 'banner.jpg', 'assets/banner.png', 'assets/banner.jpg'];
-      if (nextIdx < candidates.length) {
-        img.dataset.bannerIdx = String(nextIdx);
-        img.src = candidates[nextIdx];
-        return;
+      if (role === 'host') {
+        peerConns.forEach(c => {
+          if (c && c.open) {
+            try { c.send(msg); } catch (_) {}
+          }
+        });
+      } else if (hostConn && hostConn.open) {
+        try { hostConn.send(msg); } catch (_) {}
       }
-      img.classList.add('hidden');
-      const fb = document.getElementById('bannerFallback');
-      if (fb) fb.classList.remove('hidden');
-    }
-
-    function buildLightsAndSnow() {
-      const bar = document.getElementById('lightsBar');
-      const colors = ['#ef4444', '#22c55e', '#eab308', '#38bdf8', '#f97316'];
-      bar.innerHTML = Array.from({ length: 24 }, (_, i) => {
-        const c = colors[i % colors.length];
-        return `<span class="bulb" style="background:${c};box-shadow:0 0 8px ${c};animation-delay:${(i * 0.14).toFixed(2)}s"></span>`;
-      }).join('');
-
-      for (let i = 0; i < 18; i++) {
-        const dot = document.createElement('div');
-        dot.className = 'snow-dot';
-        const size = 2 + Math.random() * 4;
-        dot.style.width = size + 'px';
-        dot.style.height = size + 'px';
-        dot.style.left = (Math.random() * 100) + '%';
-        dot.style.animationDuration = (7 + Math.random() * 9) + 's';
-        dot.style.animationDelay = (-Math.random() * 10) + 's';
-        document.body.appendChild(dot);
-      }
-    }
-
-    function renderQR() {
-      const box = document.getElementById('qrBox');
-      if (!box || typeof QRCode === 'undefined') return;
-      box.innerHTML = '';
-      const base = window.location.href.split('?')[0];
-      const url = `${base}?room=${encodeURIComponent(roomCode)}&role=phone`;
-      new QRCode(box, { text: url, width: 148, height: 148 });
-    }
-
-    function copyInviteLink() {
-      const base = window.location.href.split('?')[0];
-      const url = `${base}?room=${encodeURIComponent(roomCode)}&role=phone`;
-      if (navigator.clipboard) navigator.clipboard.writeText(url).catch(() => {});
-      setStatus('Invite link copied');
     }
 
     function broadcastState() {
-      const payload = { type: 'STATE_SYNC', roomCode, state };
-      if (syncChannel) {
-        try { syncChannel.postMessage(payload); } catch (_) {}
-      }
-      peerConns = peerConns.filter(c => c && c.open);
-      peerConns.forEach(c => {
-        try { c.send(payload); } catch (_) {}
-      });
+      sendSyncMessage({ type: 'STATE_SYNC', state });
     }
 
     function handleIncomingMessage(msg) {
@@ -467,122 +378,202 @@
       if (msg.type === 'CLAIM_PLAYER' && msg.playerId) {
         state.signedIn[msg.playerId] = true;
         saveState();
-        broadcastState();
+        if (role === 'host') broadcastState();
+        renderAll();
+      } else if (msg.type === 'PICK_TARGET' && msg.targetPersonId) {
+        state.targetPersonId = msg.targetPersonId;
+        state.phase = 'picking_captions';
+        state.submissions = {};
+        saveState();
+        if (role === 'host') broadcastState();
         renderAll();
       } else if (msg.type === 'SUBMIT_CAPTION' && msg.playerId && msg.caption) {
         state.submissions[msg.playerId] = {
-          caption: msg.caption,
-          folderKey: msg.folderKey || null,
-          underdog: Boolean(msg.underdog)
+          playerId: msg.playerId,
+          folderId: msg.folderId || state.targetPersonId,
+          caption: msg.caption
         };
         saveState();
-        broadcastState();
+        if (role === 'host') broadcastState();
+        renderAll();
+      } else if (msg.type === 'AWARD_WINNER' && msg.winnerId) {
+        awardWinner(msg.winnerId, true);
+      } else if (msg.type === 'ROOM_RESET') {
+        state = defaultState();
+        myPlayerId = null;
+        activeFolderId = null;
+        selectedCaption = null;
         renderAll();
       } else if (msg.type === 'STATE_SYNC' && msg.state) {
-        const prevTarget = state.targetPersonId;
-        const prevRound = state.round;
-        state = { ...defaultState(), ...msg.state, submissions: msg.state.submissions || {}, roomCode };
-        saveState();
-        if ((state.round !== prevRound || state.targetPersonId !== prevTarget) && Date.now() > folderLockedUntil) {
-          activeFolderKey = null;
-          selectedCaptionText = null;
+        const now = Date.now();
+        const incoming = msg.state;
+        if (now < targetLockedUntil && state.targetPersonId) {
+          incoming.targetPersonId = state.targetPersonId;
+          incoming.phase = 'picking_captions';
         }
-        renderAll();
-      } else if (msg.type === 'ROOM_RESET') {
-        myPlayerId = null;
-        activeFolderKey = null;
-        selectedCaptionText = null;
-        state = defaultState();
-        saveState();
+        state = Object.assign(defaultState(), incoming);
         renderAll();
       }
     }
 
-    function canUsePeer() {
-      return typeof Peer !== 'undefined' && window.location.protocol !== 'file:' && !window.location.hostname.includes('usercontent.goog');
+    if (channel) {
+      channel.onmessage = (ev) => handleIncomingMessage(ev.data);
     }
 
     function initPeer() {
-      if (!canUsePeer()) {
-        setStatus('Local/preview sync active');
-        return;
-      }
+      if (typeof Peer === 'undefined') return;
       try {
-        if (peer) { peer.destroy(); peer = null; }
-        phonePeerBound = false;
-        if (role === 'host') {
-          peer = new Peer('yoxalls2026-' + roomCode);
-          peer.on('open', () => setStatus('Room live — ready for phones'));
-          peer.on('connection', conn => {
-            peerConns.push(conn);
-            conn.on('open', () => {
-              try { conn.send({ type: 'STATE_SYNC', roomCode, state }); } catch (_) {}
-            });
-            conn.on('data', handleIncomingMessage);
+        const id = role === 'host' ? 'yoxalls2026-' + roomCode : undefined;
+        peer = id ? new Peer(id) : new Peer();
+        peer.on('open', () => {
+          if (role === 'phone') openHostConnection();
+        });
+        peer.on('connection', (conn) => {
+          peerConns.push(conn);
+          conn.on('open', () => {
+            conn.send({ type: 'STATE_SYNC', roomCode, state });
           });
-          peer.on('error', () => setStatus('Local/preview sync active'));
-        } else {
-          connectPhoneToHost();
-        }
-      } catch (_) {
-        setStatus('Local/preview sync active');
-      }
-    }
-
-    function connectPhoneToHost() {
-      if (!canUsePeer()) return;
-      if (!peer) {
-        peer = new Peer();
-        phonePeerBound = false;
-      }
-      if (!phonePeerBound) {
-        phonePeerBound = true;
-        peer.on('open', () => openHostConnection());
-        peer.on('error', () => setStatus('Phone local mode — signed in locally'));
-      } else if (peer.open) {
-        openHostConnection();
-      }
+          conn.on('data', (data) => handleIncomingMessage(data));
+        });
+        peer.on('error', () => {
+          // Sandboxed previews or blocked WebSockets fall back cleanly to BroadcastChannel
+        });
+      } catch (_) {}
     }
 
     function openHostConnection() {
-      if (!peer || !peer.open) return;
-      if (hostConn && hostConn.open) {
-        if (myPlayerId) {
-          try { hostConn.send({ type: 'CLAIM_PLAYER', playerId: myPlayerId, roomCode }); } catch (_) {}
-        }
-        return;
-      }
-      const conn = peer.connect('yoxalls2026-' + roomCode, { reliable: true });
-      hostConn = conn;
-      conn.on('open', () => {
-        if (myPlayerId) {
-          try { conn.send({ type: 'CLAIM_PLAYER', playerId: myPlayerId, roomCode }); } catch (_) {}
-        }
-      });
-      conn.on('data', handleIncomingMessage);
-      conn.on('close', () => { if (hostConn === conn) hostConn = null; });
-      conn.on('error', () => { if (hostConn === conn) hostConn = null; });
+      if (!peer || peer.destroyed) return;
+      try {
+        const conn = peer.connect('yoxalls2026-' + roomCode, { reliable: true });
+        hostConn = conn;
+        conn.on('open', () => {
+          if (myPlayerId) {
+            try { conn.send({ type: 'CLAIM_PLAYER', roomCode, playerId: myPlayerId }); } catch (_) {}
+          }
+        });
+        conn.on('data', (data) => handleIncomingMessage(data));
+      } catch (_) {}
     }
 
-    function sendClaimWithRetry(playerId) {
-      clearInterval(claimRetryTimer);
-      const payload = { type: 'CLAIM_PLAYER', playerId, roomCode };
-      if (syncChannel) {
-        try { syncChannel.postMessage(payload); } catch (_) {}
+    function handleBannerError(img) {
+      if (!img.dataset.triedAlt) {
+        img.dataset.triedAlt = '1';
+        img.src = 'assets/banner.png';
+        return;
       }
-      const sendNow = () => {
-        if (role !== 'phone' || !myPlayerId) {
-          clearInterval(claimRetryTimer);
-          return;
-        }
-        if (hostConn && hostConn.open) {
-          try { hostConn.send(payload); } catch (_) {}
-        } else {
-          connectPhoneToHost();
-        }
-      };
-      sendNow();
-      claimRetryTimer = setInterval(sendNow, 2500);
+      img.classList.add('hidden');
+      document.getElementById('bannerFallback').classList.remove('hidden');
+    }
+
+    function getAvatarCandidates(player) {
+      return [
+        `avatars/${player.id}.jpg`,
+        `avatars/${player.id}.png`,
+        `${player.id}.jpg`,
+        `${player.id}.png`
+      ];
+    }
+
+    function handleAvatarError(img, playerId, initials) {
+      const player = FAMILY.find(p => p.id === playerId);
+      const candidates = player ? getAvatarCandidates(player) : [];
+      const idx = Number(img.dataset.fallbackIdx || '0');
+      if (idx < candidates.length) {
+        img.dataset.fallbackIdx = String(idx + 1);
+        img.src = candidates[idx];
+        return;
+      }
+      const fallback = document.createElement('div');
+      fallback.className = img.className + ' flex items-center justify-center bg-slate-800 text-amber-300 font-black';
+      fallback.textContent = initials;
+      img.replaceWith(fallback);
+    }
+
+    function avatarHtml(player, sizeClass) {
+      const candidates = getAvatarCandidates(player);
+      return `<img src="${candidates[0]}" data-fallback-idx="1" alt="${player.name}" class="${sizeClass} rounded-full object-cover border border-white/20 shrink-0" onerror="handleAvatarError(this, '${player.id}', '${player.initials}')" />`;
+    }
+
+    function setStatus(text) {
+      document.getElementById('statusBadge').textContent = text;
+    }
+
+    function updateQrCode() {
+      const joinUrl = new URL(window.location.href);
+      joinUrl.searchParams.set('room', roomCode);
+      joinUrl.searchParams.set('role', 'phone');
+      const qrImg = document.getElementById('qrCodeImg');
+      qrImg.src = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(joinUrl.toString());
+    }
+
+    function copyJoinLink() {
+      const joinUrl = new URL(window.location.href);
+      joinUrl.searchParams.set('room', roomCode);
+      joinUrl.searchParams.set('role', 'phone');
+      navigator.clipboard?.writeText(joinUrl.toString()).catch(() => {});
+      setStatus('Join link copied!');
+    }
+
+    function toggleRoleView() {
+      role = role === 'host' ? 'phone' : 'host';
+      renderAll();
+    }
+
+    function toggleTestMode() {
+      testMode = !testMode;
+      document.getElementById('testModeBtn').textContent = 'Test Mode: ' + (testMode ? 'On' : 'Off');
+      renderAll();
+    }
+
+    function resetGame() {
+      sendSyncMessage({ type: 'ROOM_RESET' });
+      try {
+        localStorage.removeItem('yoxalls_state_' + roomCode);
+        localStorage.removeItem('yoxalls_player_' + roomCode);
+      } catch (_) {}
+      roomCode = generateRoomCode();
+      state = defaultState();
+      myPlayerId = null;
+      activeFolderId = null;
+      selectedCaption = null;
+      timerSeconds = 0;
+      saveState();
+      updateQrCode();
+      renderAll();
+      setStatus('Room rotated & reset');
+    }
+
+    function startRound() {
+      state.round = (state.round || 0) + 1;
+      const signedPlayers = FAMILY.filter(p => state.signedIn[p.id]);
+      const pool = signedPlayers.length >= 2 ? signedPlayers : FAMILY;
+      const currentIdx = pool.findIndex(p => p.id === state.hostPlayerId);
+      state.hostPlayerId = pool[(currentIdx + 1) % pool.length].id;
+      state.targetPersonId = null;
+      state.submissions = {};
+      state.winnerId = null;
+      state.phase = 'picking_target';
+      timerSeconds = 60;
+      saveState();
+      broadcastState();
+      renderAll();
+    }
+
+    function advanceToJudging() {
+      state.phase = 'judging';
+      saveState();
+      broadcastState();
+      renderAll();
+    }
+
+    function awardWinner(winnerId, fromSync = false) {
+      if (!winnerId) return;
+      state.scores[winnerId] = (state.scores[winnerId] || 0) + 1;
+      state.winnerId = winnerId;
+      state.phase = 'lobby';
+      saveState();
+      if (!fromSync) broadcastState();
+      renderAll();
     }
 
     function claimPlayer(playerId) {
@@ -591,387 +582,332 @@
       myPlayerId = player.id;
       try { localStorage.setItem('yoxalls_player_' + roomCode, player.id); } catch (_) {}
       state.signedIn[player.id] = true;
+      activeFolderId = null;
+      selectedCaption = null;
       saveState();
-      if (role === 'host') {
-        broadcastState();
-      } else {
-        setStatus('Signed in as ' + player.name);
-        sendClaimWithRetry(player.id);
-      }
+      sendSyncMessage({ type: 'CLAIM_PLAYER', playerId: player.id });
+      if (role === 'host') broadcastState();
+      clearInterval(claimRetryTimer);
+      claimRetryTimer = setInterval(() => {
+        if (role !== 'phone' || !myPlayerId) {
+          clearInterval(claimRetryTimer);
+          return;
+        }
+        sendSyncMessage({ type: 'CLAIM_PLAYER', playerId: myPlayerId });
+      }, 2500);
       renderAll();
     }
 
     function switchPlayerIdentity() {
       clearInterval(claimRetryTimer);
       myPlayerId = null;
+      activeFolderId = null;
+      selectedCaption = null;
       try { localStorage.removeItem('yoxalls_player_' + roomCode); } catch (_) {}
       renderAll();
     }
 
-    function toggleRole() {
-      role = role === 'host' ? 'phone' : 'host';
-      initPeer();
+    function pickTargetPerson(targetId, el) {
+      if (!targetId) return;
+      if (targetId === state.hostPlayerId) return; // Host cannot pick themselves
+      if (el) el.classList.add('folder-picked');
+      targetLockedUntil = Date.now() + 3000;
+      state.targetPersonId = targetId;
+      state.phase = 'picking_captions';
+      state.submissions = {};
+      saveState();
+      sendSyncMessage({ type: 'PICK_TARGET', targetPersonId: targetId });
+      if (role === 'host') broadcastState();
       renderAll();
     }
 
-    function toggleTestMode() {
-      testMode = !testMode;
-      const btn = document.getElementById('testModeBtn');
-      if (btn) btn.textContent = `Test Mode: ${testMode ? 'On' : 'Off'}`;
+    function openMemeFolder(folderKey) {
+      if (!folderKey) return;
+      folderLockedUntil = Date.now() + 3500;
+      activeFolderId = folderKey;
+      selectedCaption = null;
+      renderPhone();
+    }
+
+    function backToFolders() {
+      activeFolderId = null;
+      selectedCaption = null;
+      renderPhone();
+    }
+
+    function selectCaptionOption(text) {
+      selectedCaption = text;
+      renderPhone();
+    }
+
+    function submitSelectedCaption() {
+      if (!myPlayerId || !selectedCaption) return;
+      const folderId = activeFolderId || state.targetPersonId || 'family';
+      state.submissions[myPlayerId] = {
+        playerId: myPlayerId,
+        folderId,
+        caption: selectedCaption
+      };
+      saveState();
+      sendSyncMessage({
+        type: 'SUBMIT_CAPTION',
+        playerId: myPlayerId,
+        folderId,
+        caption: selectedCaption
+      });
+      renderPhone();
       renderHost();
     }
 
-    function startNextRound() {
-      state.round += 1;
-      state.phase = 'picking_meme';
-      const candidates = FAMILY.filter(p => state.signedIn[p.id]);
-      const pool = candidates.length > 1 ? candidates : FAMILY;
-      const prevHost = state.hostId;
-      const nextPool = pool.filter(p => p.id !== prevHost);
-      const chosenHost = (nextPool.length ? nextPool : pool)[state.round % (nextPool.length ? nextPool.length : pool.length)];
-      state.hostId = chosenHost.id;
-      saveState();
-      broadcastState();
-      setStatus(`Round ${state.round} — ${chosenHost.name} is hosting`);
-      renderAll();
-    }
-
-    function resetGame() {
-      clearInterval(claimRetryTimer);
-      if (syncChannel) {
-        try { syncChannel.postMessage({ type: 'ROOM_RESET', roomCode }); } catch (_) {}
-      }
-      try { localStorage.removeItem('yoxalls_state_' + roomCode); } catch (_) {}
-      roomCode = randomRoomCode();
-      myPlayerId = null;
-      state = defaultState();
-      saveState();
-      renderQR();
-      initPeer();
-      renderAll();
-    }
-
     function renderHost() {
-      document.getElementById('roomBadge').textContent = 'ROOM ' + roomCode;
-
       const roster = document.getElementById('lobbyRoster');
-      const needsRebuild = roster.children.length !== FAMILY.length;
-      if (needsRebuild) {
-        roster.innerHTML = FAMILY.map(p => {
-          const isSignedIn = Boolean(state.signedIn[p.id]);
-          const firstSrc = getAvatarCandidates(p)[0];
-          return `
-            <button type="button" data-player-id="${p.id}" onclick="${testMode ? `claimPlayer('${p.id}')` : ''}" class="rounded-2xl p-3 bg-slate-950/75 border ${isSignedIn ? 'border-emerald-400/60' : 'border-slate-800'} flex flex-col items-center justify-center gap-2 text-center ${testMode ? 'hover:border-amber-300 cursor-pointer' : 'cursor-default'}">
-              <img src="${firstSrc}" data-avatar-idx="0" alt="${p.name}" onerror="handleAvatarError(this, '${p.id}')" class="w-24 h-24 sm:w-28 sm:h-28 rounded-full object-cover border-2 border-slate-700" />
-              <div>
-                <div class="font-bold text-sm text-white">${p.name}</div>
-                <div data-status-label class="text-[11px] ${isSignedIn ? 'text-emerald-300 font-bold' : 'text-slate-400'}">${isSignedIn ? 'Signed In' : 'Scan QR'}</div>
-              </div>
-            </button>
-          `;
-        }).join('');
-      } else {
-        FAMILY.forEach(p => {
-          const btn = roster.querySelector(`[data-player-id="${p.id}"]`);
-          if (!btn) return;
-          const isSignedIn = Boolean(state.signedIn[p.id]);
-          btn.className = `rounded-2xl p-3 bg-slate-950/75 border ${isSignedIn ? 'border-emerald-400/60' : 'border-slate-800'} flex flex-col items-center justify-center gap-2 text-center ${testMode ? 'hover:border-amber-300 cursor-pointer' : 'cursor-default'}`;
-          btn.setAttribute('onclick', testMode ? `claimPlayer('${p.id}')` : '');
-          const label = btn.querySelector('[data-status-label]');
-          if (label) {
-            label.className = `text-[11px] ${isSignedIn ? 'text-emerald-300 font-bold' : 'text-slate-400'}`;
-            label.textContent = isSignedIn ? 'Signed In' : 'Scan QR';
-          }
-        });
+      if (roster.children.length !== FAMILY.length) {
+        roster.innerHTML = FAMILY.map(p => `
+          <button data-player-id="${p.id}" onclick="handleLobbyTileClick('${p.id}')" class="p-3.5 rounded-2xl bg-slate-950/70 border border-white/10 hover:border-amber-400/50 flex flex-col items-center justify-center gap-2 transition text-center">
+            ${avatarHtml(p, 'w-16 h-16 sm:w-20 sm:h-20')}
+            <div class="font-bold text-sm sm:text-base">${p.name}</div>
+            <div class="status-label text-xs text-slate-400">Scan QR</div>
+          </button>
+        `).join('');
       }
+      FAMILY.forEach(p => {
+        const tile = roster.querySelector(`[data-player-id="${p.id}"]`);
+        if (!tile) return;
+        const isSignedIn = !!state.signedIn[p.id];
+        const isHost = state.round > 0 && state.hostPlayerId === p.id;
+        tile.classList.toggle('border-emerald-400/60', isSignedIn);
+        const label = tile.querySelector('.status-label');
+        if (label) {
+          label.textContent = isHost ? 'Round Host' : (isSignedIn ? 'Signed In' : 'Scan QR');
+          label.className = 'status-label text-xs ' + (isHost ? 'text-amber-300 font-semibold' : (isSignedIn ? 'text-emerald-300 font-semibold' : 'text-slate-400'));
+        }
+      });
 
       const sorted = [...FAMILY].sort((a, b) => (state.scores[b.id] || 0) - (state.scores[a.id] || 0));
-      const leaderboard = document.getElementById('leaderboardList');
-      const currentOrder = Array.from(leaderboard.children).map(el => el.dataset.playerId).join(',');
-      const nextOrder = sorted.map(p => p.id).join(',');
-      if (currentOrder !== nextOrder) {
-        leaderboard.innerHTML = sorted.map((p, idx) => `
-          <div data-player-id="${p.id}" class="flex items-center justify-between px-3 py-2 rounded-2xl bg-slate-950/75 border border-slate-800">
-            <div class="flex items-center gap-2.5">
-              <span data-rank class="text-xs font-black text-slate-400 w-4">${idx + 1}</span>
-              <img src="${getAvatarCandidates(p)[0]}" data-avatar-idx="0" alt="${p.name}" onerror="handleAvatarError(this, '${p.id}')" class="w-8 h-8 rounded-full object-cover" />
-              <div>
-                <div class="text-sm font-bold text-white leading-tight">${p.name}</div>
-                <div data-online-label class="text-[10px] text-slate-400">${state.signedIn[p.id] ? 'Online' : 'Waiting'}</div>
-              </div>
+      const lb = document.getElementById('leaderboardList');
+      lb.innerHTML = sorted.map((p, i) => `
+        <div class="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-950/70 border border-white/10">
+          <div class="flex items-center gap-3">
+            <span class="w-5 text-xs font-mono text-slate-400">${i + 1}</span>
+            ${avatarHtml(p, 'w-9 h-9')}
+            <div>
+              <div class="text-sm font-bold leading-tight">${p.name}</div>
+              <div class="text-[11px] text-slate-400">${state.signedIn[p.id] ? 'Ready' : 'Waiting'}</div>
             </div>
-            <span data-score-label class="text-sm font-black text-amber-300">${state.scores[p.id] || 0} pts</span>
           </div>
-        `).join('');
+          <div class="font-mono font-black text-amber-300">${state.scores[p.id] || 0} pts</div>
+        </div>
+      `).join('');
+
+      const stage = document.getElementById('hostRoundStage');
+      if (state.round > 0) {
+        stage.classList.remove('hidden');
+        const hostName = FAMILY.find(p => p.id === state.hostPlayerId)?.name || 'Host';
+        const targetName = FAMILY.find(p => p.id === state.targetPersonId)?.name || 'Not picked yet';
+        document.getElementById('hostRoundTitle').textContent = `Round ${state.round} — Host: ${hostName}`;
+        document.getElementById('hostRoundSubtitle').textContent = `Target: ${targetName} • Phase: ${state.phase}`;
+
+        const subs = Object.values(state.submissions || {});
+        const list = document.getElementById('hostSubmissionsList');
+        if (!subs.length) {
+          list.innerHTML = '<div class="text-xs text-slate-400 col-span-2">No captions locked in yet.</div>';
+        } else {
+          list.innerHTML = subs.map(s => {
+            const author = FAMILY.find(p => p.id === s.playerId)?.name || s.playerId;
+            return `
+              <div class="p-3 rounded-xl bg-slate-900/90 border border-white/10 flex items-center justify-between gap-2">
+                <div class="text-xs sm:text-sm">"${s.caption}" <span class="text-slate-400">— ${author}</span></div>
+                <button onclick="awardWinner('${s.playerId}')" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-bold text-xs shrink-0">Win</button>
+              </div>
+            `;
+          }).join('');
+        }
       } else {
-        sorted.forEach((p, idx) => {
-          const row = leaderboard.querySelector(`[data-player-id="${p.id}"]`);
-          if (!row) return;
-          const rankEl = row.querySelector('[data-rank]');
-          const onlineEl = row.querySelector('[data-online-label]');
-          const scoreEl = row.querySelector('[data-score-label]');
-          if (rankEl) rankEl.textContent = String(idx + 1);
-          if (onlineEl) onlineEl.textContent = state.signedIn[p.id] ? 'Online' : 'Waiting';
-          if (scoreEl) scoreEl.textContent = `${state.scores[p.id] || 0} pts`;
-        });
+        stage.classList.add('hidden');
+      }
+    }
+
+    function handleLobbyTileClick(playerId) {
+      if (testMode) {
+        state.signedIn[playerId] = !state.signedIn[playerId];
+        saveState();
+        broadcastState();
+        renderAll();
       }
     }
 
     function renderPhone() {
       const badge = document.getElementById('phoneIdentityBadge');
+      const switchBtn = document.getElementById('switchIdentityBtn');
       const joinView = document.getElementById('phoneJoinView');
-      const activeView = document.getElementById('phoneActiveView');
-      const player = myPlayerId ? FAMILY.find(p => p.id === myPlayerId) : null;
+      const folderView = document.getElementById('phoneFolderView');
+      const captionView = document.getElementById('phoneCaptionView');
+      const judgingView = document.getElementById('phoneJudgingView');
 
-      if (!player) {
+      [joinView, folderView, captionView, judgingView].forEach(el => el.classList.add('hidden'));
+
+      const me = myPlayerId ? FAMILY.find(p => p.id === myPlayerId) : null;
+      if (!me) {
         badge.textContent = 'Not signed in';
+        switchBtn.classList.add('hidden');
         joinView.classList.remove('hidden');
-        activeView.classList.add('hidden');
-        const grid = document.getElementById('phoneRosterGrid');
-        grid.innerHTML = FAMILY.map(p => `
-          <button type="button" onclick="claimPlayer('${p.id}')" class="rounded-2xl p-4 bg-slate-950/80 border border-slate-700 hover:border-amber-300 active:border-amber-400 flex flex-col items-center gap-2 cursor-pointer">
-            <img src="${getAvatarCandidates(p)[0]}" data-avatar-idx="0" alt="${p.name}" onerror="handleAvatarError(this, '${p.id}')" class="w-16 h-16 rounded-full object-cover" />
-            <span class="font-bold text-white text-sm">${p.name}</span>
+        document.getElementById('phoneRosterGrid').innerHTML = FAMILY.map(p => `
+          <button type="button" onclick="claimPlayer('${p.id}')" class="p-4 rounded-2xl bg-slate-950/75 border border-white/15 active:border-amber-400 active:ring-2 active:ring-amber-400/50 flex flex-col items-center gap-2 transition">
+            ${avatarHtml(p, 'w-16 h-16')}
+            <div class="font-bold">${p.name}</div>
           </button>
         `).join('');
         return;
       }
 
-      badge.textContent = `Signed in as ${player.name}`;
-      joinView.classList.add('hidden');
-      activeView.classList.remove('hidden');
-      document.getElementById('phoneActiveName').textContent = player.name;
-      document.getElementById('phoneScorePill').textContent = `${state.scores[player.id] || 0} pts`;
+      badge.textContent = `Signed in as ${me.name}`;
+      switchBtn.classList.remove('hidden');
 
-      const isRoundHost = state.hostId === player.id;
-      const folderPicker = document.getElementById('phoneFolderPicker');
-      const captionPicker = document.getElementById('phoneCaptionPicker');
-      const submissionBanner = document.getElementById('phoneSubmissionBanner');
-
-      const existingSub = state.submissions && state.submissions[player.id];
-      if (existingSub) {
-        submissionBanner.classList.remove('hidden');
-        submissionBanner.textContent = `Locked in for Round ${state.round}: "${existingSub.caption}"${existingSub.underdog ? ' (⚡ 2x Underdog)' : ''}`;
-      } else {
-        submissionBanner.classList.add('hidden');
-        submissionBanner.textContent = '';
-      }
-
-      if (state.phase === 'picking_meme' && isRoundHost) {
-        document.getElementById('phoneRoundStatus').textContent = 'You are the Round Host — pick who the meme is about (not yourself):';
-        captionPicker.classList.add('hidden');
-        const targets = FAMILY.filter(p => p.id !== player.id);
-        folderPicker.innerHTML = targets.map(t => {
-          const isSelected = state.targetPersonId === t.id;
-          return `
-            <button type="button" data-target-id="${t.id}" class="w-full text-left px-4 py-3 rounded-2xl ${isSelected ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white'} border font-bold text-sm cursor-pointer">
-              📁 ${t.name}'s Memes
-            </button>
-          `;
-        }).join('');
-      } else if (state.phase === 'picking_meme' && state.targetPersonId) {
-        const target = FAMILY.find(p => p.id === state.targetPersonId);
-        document.getElementById('phoneRoundStatus').textContent = `Round ${state.round}: Meme is about ${target ? target.name : 'someone'} — tap a folder to pick a caption:`;
-        const folders = [
-          target && target.id !== player.id ? { key: `fun:${target.id}`, label: `😂 ${target.name} — Fun` } : null,
-          target && target.id !== player.id && (CAPTIONS_BY_PERSON[target.id]?.rude?.length || 0) > 0
-            ? { key: `rude:${target.id}`, label: `🌶️ ${target.name} — Rude` }
-            : null,
-          { key: 'family', label: '👨‍👩‍👧‍👦 Whole Family' },
-          { key: 'afterDark', label: '🌙 After Dark' }
-        ].filter(Boolean);
-
-        folderPicker.innerHTML = folders.map(f => {
-          const isOpen = activeFolderKey === f.key;
-          return `
-            <button type="button" data-folder-key="${f.key}" class="w-full text-left px-4 py-3 rounded-2xl ${isOpen ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white'} border font-bold text-sm cursor-pointer">
-              📁 ${f.label}
-            </button>
-          `;
-        }).join('');
-
-        if (activeFolderKey) {
-          renderCaptionOptions(player.id);
-        } else {
-          captionPicker.classList.add('hidden');
-        }
-      } else {
-        const target = FAMILY.find(p => p.id === state.targetPersonId);
-        document.getElementById('phoneRoundStatus').textContent = target
-          ? `Round ${state.round}: Meme is about ${target.name}`
-          : 'Waiting for the round host to pick a meme…';
-        folderPicker.innerHTML = '';
-        captionPicker.classList.add('hidden');
-      }
-    }
-
-    function getCaptionsForFolder(folderKey) {
-      if (!folderKey) return [];
-      if (folderKey === 'family') return SHARED_CAPTIONS.family;
-      if (folderKey === 'afterDark') return SHARED_CAPTIONS.afterDark;
-      const [mode, personId] = folderKey.split(':');
-      const bucket = CAPTIONS_BY_PERSON[personId];
-      if (!bucket) return [];
-      return mode === 'rude' ? bucket.rude : bucket.fun;
-    }
-
-    function openMemeFolder(folderKey) {
-      activeFolderKey = folderKey;
-      selectedCaptionText = null;
-      folderLockedUntil = Date.now() + 2500;
-      renderPhone();
-    }
-
-    function closeCaptionPicker() {
-      activeFolderKey = null;
-      selectedCaptionText = null;
-      renderPhone();
-    }
-
-    function renderCaptionOptions(playerId) {
-      const captionPicker = document.getElementById('phoneCaptionPicker');
-      const list = document.getElementById('captionOptionsList');
-      const title = document.getElementById('captionPickerTitle');
-      const submitBtn = document.getElementById('submitCaptionBtn');
-      const underdogToggle = document.getElementById('underdogToggle');
-
-      const items = getCaptionsForFolder(activeFolderKey);
-      captionPicker.classList.remove('hidden');
-      title.textContent = `Folder: ${activeFolderKey.replace(':', ' — ')}`;
-
-      const scores = Object.values(state.scores || {});
-      const maxScore = scores.length ? Math.max(...scores) : 0;
-      const myScore = (state.scores && state.scores[playerId]) || 0;
-      const isUnderdogEligible = (maxScore - myScore) >= 2;
-      underdogToggle.disabled = !isUnderdogEligible;
-      if (!isUnderdogEligible) underdogToggle.checked = false;
-
-      if (!items.length) {
-        list.innerHTML = '<div class="text-xs text-slate-400">No captions in this folder yet.</div>';
-        submitBtn.disabled = true;
+      if (state.phase === 'judging' && state.hostPlayerId === me.id) {
+        judgingView.classList.remove('hidden');
+        const subs = Object.values(state.submissions || {});
+        document.getElementById('phoneJudgingList').innerHTML = subs.length
+          ? subs.map(s => `
+              <button type="button" onclick="awardWinner('${s.playerId}')" class="w-full text-left p-3.5 rounded-xl bg-slate-950/80 border border-white/15 hover:border-amber-400 font-medium text-sm">
+                "${s.caption}"
+              </button>
+            `).join('')
+          : '<div class="text-sm text-slate-400">No captions submitted yet.</div>';
         return;
       }
 
-      list.innerHTML = items.map((text, idx) => {
-        const picked = selectedCaptionText === text;
-        const safeText = encodeURIComponent(text);
+      if (activeFolderId && Date.now() < folderLockedUntil) {
+        renderCaptionView(me);
+        return;
+      }
+
+      if (state.phase === 'picking_captions' && state.targetPersonId) {
+        renderCaptionView(me);
+        return;
+      }
+
+      folderView.classList.remove('hidden');
+      const isRoundHost = state.hostPlayerId === me.id;
+      const hostName = FAMILY.find(p => p.id === state.hostPlayerId)?.name || 'Host';
+      document.getElementById('roundHostPill').textContent = isRoundHost ? 'You are Round Host' : `Host: ${hostName}`;
+
+      const picker = document.getElementById('phoneFolderPicker');
+      const folderItems = [
+        ...FAMILY.map(p => ({
+          key: p.id,
+          label: `${p.name} Folder`,
+          disabled: isRoundHost && p.id === me.id,
+          actionAttr: isRoundHost ? `data-target-id="${p.id}"` : `data-folder-key="${p.id}"`
+        })),
+        {
+          key: 'family',
+          label: 'Whole Family',
+          disabled: false,
+          actionAttr: isRoundHost ? `data-target-id="family"` : `data-folder-key="family"`
+        }
+      ];
+
+      picker.innerHTML = folderItems.map(item => `
+        <button type="button" ${item.actionAttr} ${item.disabled ? 'disabled' : ''} class="p-4 rounded-2xl bg-slate-950/80 border border-white/15 disabled:opacity-35 disabled:cursor-not-allowed active:bg-emerald-500/20 font-bold text-sm text-center transition">
+          ${item.label}
+          ${item.disabled ? '<div class="text-[11px] text-rose-300 mt-1">Can\'t pick yourself</div>' : ''}
+        </button>
+      `).join('');
+    }
+
+    function renderCaptionView(me) {
+      const captionView = document.getElementById('phoneCaptionView');
+      captionView.classList.remove('hidden');
+      const folderKey = activeFolderId || state.targetPersonId || 'family';
+      const targetName = FAMILY.find(p => p.id === folderKey)?.name || 'Whole Family';
+      document.getElementById('captionTargetHeading').textContent = `Meme about ${targetName}`;
+      document.getElementById('captionFolderLabel').textContent = `Folder: ${folderKey}`;
+
+      const options = CAPTIONS[folderKey] || CAPTIONS.family;
+      document.getElementById('captionOptionsList').innerHTML = options.map(text => {
+        const picked = selectedCaption === text;
         return `
-          <button type="button" data-cap-idx="${idx}" onclick="selectCaptionOption('${safeText}')" class="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs leading-snug cursor-pointer ${picked ? 'bg-amber-400/20 border-amber-300 text-amber-100 font-bold' : 'bg-slate-900/90 border-slate-800 hover:border-slate-600 text-slate-200'}">
+          <button type="button" onclick="selectCaptionOption(${JSON.stringify(text)})" class="w-full text-left p-3 rounded-xl border text-sm transition ${picked ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100 font-semibold' : 'bg-slate-950/75 border-white/10 text-slate-200'}">
             ${text}
           </button>
         `;
       }).join('');
 
-      submitBtn.disabled = !selectedCaptionText;
+      const submitBtn = document.getElementById('submitCaptionBtn');
+      submitBtn.disabled = !selectedCaption;
+
+      const banner = document.getElementById('captionSubmittedBanner');
+      const existing = state.submissions && state.submissions[me.id];
+      if (existing) {
+        banner.classList.remove('hidden');
+        banner.textContent = `Locked in: "${existing.caption}"`;
+      } else {
+        banner.classList.add('hidden');
+      }
     }
 
-    function selectCaptionOption(encodedText) {
-      selectedCaptionText = decodeURIComponent(encodedText);
-      renderPhone();
-    }
-
-    function submitSelectedCaption() {
-      if (!myPlayerId || !selectedCaptionText) return;
-      const underdog = Boolean(document.getElementById('underdogToggle')?.checked);
-      const payload = {
-        type: 'SUBMIT_CAPTION',
-        roomCode,
-        playerId: myPlayerId,
-        caption: selectedCaptionText,
-        folderKey: activeFolderKey,
-        underdog
+    // Delegated tap handling for phone folder picker
+    document.addEventListener('DOMContentLoaded', () => {
+      const picker = document.getElementById('phoneFolderPicker');
+      const handlePickerTap = (ev) => {
+        const btn = ev.target.closest('button[data-target-id], button[data-folder-key]');
+        if (!btn || btn.disabled) return;
+        const now = Date.now();
+        if (now - lastFolderTapAt < 250) return;
+        lastFolderTapAt = now;
+        ev.preventDefault();
+        if (btn.dataset.targetId) {
+          pickTargetPerson(btn.dataset.targetId, btn);
+        } else if (btn.dataset.folderKey) {
+          openMemeFolder(btn.dataset.folderKey);
+        }
       };
-      state.submissions[myPlayerId] = {
-        caption: selectedCaptionText,
-        folderKey: activeFolderKey,
-        underdog
-      };
-      saveState();
-      if (syncChannel) {
-        try { syncChannel.postMessage(payload); } catch (_) {}
-      }
-      if (hostConn && hostConn.open) {
-        try { hostConn.send(payload); } catch (_) {}
-      }
-      setStatus('Caption locked in!');
-      renderAll();
-    }
+      picker.addEventListener('pointerup', handlePickerTap);
+      picker.addEventListener('click', handlePickerTap);
 
-    function pickTargetPerson(targetId) {
-      if (!targetId || targetId === myPlayerId) return;
-      state.targetPersonId = targetId;
-      state.submissions = {};
-      activeFolderKey = null;
-      selectedCaptionText = null;
-      folderLockedUntil = 0;
-      saveState();
-      if (syncChannel) {
-        try { syncChannel.postMessage({ type: 'PICK_TARGET', roomCode, targetPersonId: targetId, hostId: myPlayerId }); } catch (_) {}
+      // Festive lights & snow
+      const colors = ['#ef4444', '#22c55e', '#f59e0b', '#38bdf8', '#f472b6'];
+      const lightsEl = document.getElementById('festiveLights');
+      for (let i = 0; i < 28; i++) {
+        const b = document.createElement('span');
+        b.className = 'bulb';
+        b.style.background = colors[i % colors.length];
+        b.style.animationDelay = (i * 0.14) + 's';
+        lightsEl.appendChild(b);
       }
-      if (hostConn && hostConn.open) {
-        try { hostConn.send({ type: 'PICK_TARGET', roomCode, targetPersonId: targetId, hostId: myPlayerId }); } catch (_) {}
+      for (let i = 0; i < 22; i++) {
+        const s = document.createElement('div');
+        s.className = 'snow-dot';
+        const size = 2 + Math.random() * 4;
+        s.style.width = size + 'px';
+        s.style.height = size + 'px';
+        s.style.left = Math.random() * 100 + 'vw';
+        s.style.animationDuration = (8 + Math.random() * 10) + 's';
+        s.style.animationDelay = (-Math.random() * 10) + 's';
+        document.body.appendChild(s);
       }
-      broadcastState();
-      setStatus(`Meme target: ${FAMILY.find(p => p.id === targetId)?.name || targetId}`);
+
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) timerSeconds -= 1;
+        const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+        const sec = String(timerSeconds % 60).padStart(2, '0');
+        document.getElementById('timerBadge').textContent = `${m}:${sec}`;
+      }, 1000);
+
+      updateQrCode();
+      initPeer();
       renderAll();
-    }
+    });
 
     function renderAll() {
-      const hostView = document.getElementById('hostView');
-      const phoneView = document.getElementById('phoneView');
-      const hostControls = document.getElementById('hostControls');
-      if (role === 'phone') {
-        hostView.classList.add('hidden');
-        phoneView.classList.remove('hidden');
-        if (hostControls) hostControls.classList.add('hidden');
-        renderPhone();
-      } else {
-        hostView.classList.remove('hidden');
-        phoneView.classList.add('hidden');
-        if (hostControls) hostControls.classList.remove('hidden');
-        renderHost();
-      }
+      document.getElementById('roomBadge').textContent = 'ROOM ' + roomCode;
+      const isPhone = role === 'phone';
+      document.getElementById('hostView').classList.toggle('hidden', isPhone);
+      document.getElementById('phoneView').classList.toggle('hidden', !isPhone);
+      document.getElementById('hostControls').classList.toggle('hidden', isPhone);
+      renderHost();
+      renderPhone();
     }
-
-    if (syncChannel) {
-      syncChannel.onmessage = (ev) => handleIncomingMessage(ev.data);
-    }
-
-    const phoneFolderPickerEl = document.getElementById('phoneFolderPicker');
-    if (phoneFolderPickerEl) {
-      phoneFolderPickerEl.addEventListener('click', (ev) => {
-        const targetBtn = ev.target.closest('[data-target-id]');
-        if (targetBtn) {
-          ev.preventDefault();
-          pickTargetPerson(targetBtn.dataset.targetId);
-          return;
-        }
-        const btn = ev.target.closest('[data-folder-key]');
-        if (!btn) return;
-        ev.preventDefault();
-        openMemeFolder(btn.dataset.folderKey);
-      });
-    }
-
-    timerInterval = setInterval(() => {
-      const elapsed = Math.max(0, Math.floor((Date.now() - (state.startedAt || Date.now())) / 1000));
-      const mm = String(Math.floor(elapsed / 60)).padStart(2, '0');
-      const ss = String(elapsed % 60).padStart(2, '0');
-      const el = document.getElementById('timerBadge');
-      if (el) el.textContent = `${mm}:${ss}`;
-    }, 1000);
-
-    try {
-      const savedPlayer = localStorage.getItem('yoxalls_player_' + roomCode);
-      if (savedPlayer && FAMILY.some(p => p.id === savedPlayer)) {
-        myPlayerId = savedPlayer;
-      }
-    } catch (_) {}
-
-    buildLightsAndSnow();
-    renderQR();
-    initPeer();
-    renderAll();
   </script>
 </body>
 </html>
