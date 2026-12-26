@@ -140,6 +140,13 @@
         top: 1.25rem;
         min-width: 0;
       }
+      /* Keep Meme image & Winner panel side-by-side on Fire Stick / landscape TVs */
+      #stageMemeActive > .grid {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+        gap: 1.5rem;
+        align-items: start;
+      }
     }
   </style>
 </head>
