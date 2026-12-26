@@ -280,7 +280,7 @@
           </div>
           <div id="leaderboardList" class="space-y-2.5"></div>
           <div class="pt-2 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed">
-            Tip: Upload your images alongside <code class="text-purple-300">index.html</code> as <code class="text-amber-300">craigmeme1.jpg</code> … <code class="text-amber-300">stevememe10.jpg</code>.
+            Tip: Upload your images alongside <code class="text-purple-300">index.html</code> as <code class="text-amber-300">craig.jpg</code> … <code class="text-amber-300">steve.jpg</code> and <code class="text-amber-300">craigmeme1.jpg</code> … <code class="text-amber-300">stevememe10.jpg</code>.
           </div>
         </div>
       </aside>
@@ -444,6 +444,34 @@
     // Helper following your exact naming convention: player name (lowercase) + 'meme' + 1..10 + '.jpg'
     function getMemeFilename(playerName, num) {
       return `${IMAGE_BASE_PATH}${playerName.toLowerCase()}meme${num}.jpg`;
+    }
+
+    // Helper for player avatar images: craig.jpg, vickie.jpg, olivia.jpg, darcy.jpg, rose.jpg, steve.jpg
+    function getAvatarFilename(playerName) {
+      return `${IMAGE_BASE_PATH}${playerName.toLowerCase()}.jpg`;
+    }
+
+    // Clean SVG fallback avatar with initial if the .jpg isn't uploaded yet
+    function makeFallbackAvatar(playerName) {
+      const initial = (playerName || '?').charAt(0).toUpperCase();
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+        <defs>
+          <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#9333ea"/>
+            <stop offset="100%" stop-color="#f59e0b"/>
+          </linearGradient>
+        </defs>
+        <rect width="120" height="120" rx="60" fill="url(#g)"/>
+        <text x="60" y="75" font-family="Arial, sans-serif" font-size="52" font-weight="bold" fill="#ffffff" text-anchor="middle">${initial}</text>
+      </svg>`;
+      return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    }
+
+    // Reusable avatar <img> tag with automatic fallback
+    function avatarImg(playerName, classes = 'w-10 h-10 rounded-full object-cover border-2 border-purple-400/60') {
+      const src = getAvatarFilename(playerName);
+      const fallback = makeFallbackAvatar(playerName);
+      return `<img src="${src}" alt="${playerName}" class="${classes}" onerror="this.onerror=null;this.src='${fallback}'" />`;
     }
 
     // -------------------------------------------------------------------------
@@ -870,7 +898,6 @@
         }
       };
       document.getElementById('modalCopyJoinLinkBtn').onclick = copyJoinUrl;
-      // Wire host buttons
       document.getElementById('copyJoinLinkBtn').onclick = copyJoinUrl;
 
       document.getElementById('startPlayBtn').onclick = () => {
@@ -1047,7 +1074,7 @@
         const score = state.scores[name] || 0;
         const medal = idx === 0 && score > 0 ? '👑' : idx === 1 && score > 0 ? '🥈' : idx === 2 && score > 0 ? '🥉' : `${idx + 1}`;
         return `
-          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl border transition ${
+          <div class="flex items-center justify-between px-3 py-2 rounded-2xl border transition ${
             isRoundHost
               ? 'bg-amber-400/15 border-amber-400/50'
               : joined
@@ -1055,7 +1082,8 @@
                 : 'bg-slate-900/40 border-slate-800/60 opacity-55'
           }">
             <div class="flex items-center gap-2.5">
-              <span class="w-6 text-center font-bold text-amber-300 text-sm">${medal}</span>
+              <span class="w-5 text-center font-bold text-amber-300 text-sm">${medal}</span>
+              ${avatarImg(name, `w-9 h-9 rounded-full object-cover border-2 ${isRoundHost ? 'border-amber-400' : joined ? 'border-emerald-400/70' : 'border-slate-700'}`)}
               <div>
                 <div class="font-bold text-sm text-white flex items-center gap-1.5">
                   ${name}
@@ -1083,12 +1111,15 @@
         grid.innerHTML = PLAYERS.map(name => {
           const joined = state.joinedPlayers.includes(name);
           return `
-            <div class="rounded-2xl p-4 border-2 transition flex flex-col items-center justify-center gap-1.5 ${
+            <div class="rounded-2xl p-4 border-2 transition flex flex-col items-center justify-center gap-2 ${
               joined
                 ? 'bg-emerald-500/15 border-emerald-400 text-white shadow-lg'
                 : 'bg-slate-900/60 border-slate-700/70 text-slate-400'
             }">
-              <span class="text-2xl">${joined ? '✅' : '⏳'}</span>
+              <div class="relative">
+                ${avatarImg(name, `w-16 h-16 rounded-full object-cover border-2 ${joined ? 'border-emerald-400' : 'border-slate-600 grayscale opacity-70'}`)}
+                <span class="absolute -bottom-1 -right-1 text-base bg-slate-900 rounded-full px-0.5">${joined ? '✅' : '⏳'}</span>
+              </div>
               <span class="font-bold text-base">${name}</span>
               <span class="text-[11px] font-semibold uppercase tracking-wide ${joined ? 'text-emerald-300' : 'text-slate-500'}">
                 ${joined ? 'Signed In' : 'Not Yet'}
@@ -1145,13 +1176,16 @@
             lockGrid.innerHTML = nonHosts.map(name => {
               const locked = Boolean(state.submissions[name]);
               return `
-                <div class="rounded-2xl p-3.5 border flex items-center justify-between ${
+                <div class="rounded-2xl p-3 border flex items-center justify-between gap-2 ${
                   locked
                     ? 'bg-emerald-500/15 border-emerald-400/70 text-emerald-200'
                     : 'bg-slate-900/70 border-slate-700 text-slate-400'
                 }">
-                  <span class="font-bold">${name}</span>
-                  <span class="text-xs font-extrabold uppercase">${locked ? '🔒 Locked In' : 'Thinking...'}</span>
+                  <div class="flex items-center gap-2.5">
+                    ${avatarImg(name, `w-9 h-9 rounded-full object-cover border-2 ${locked ? 'border-emerald-400' : 'border-slate-600'}`)}
+                    <span class="font-bold text-sm">${name}</span>
+                  </div>
+                  <span class="text-[11px] font-extrabold uppercase">${locked ? '🔒 Locked' : 'Thinking...'}</span>
                 </div>
               `;
             }).join('');
@@ -1360,8 +1394,8 @@
     function renderFolderPicker() {
       const grid = document.getElementById('folderButtonsGrid');
       grid.innerHTML = PLAYERS.map(name => `
-        <button data-folder="${name}" class="folder-btn rounded-2xl p-4 bg-slate-800 hover:bg-purple-700/70 border border-slate-600 flex flex-col items-center gap-1 active:scale-95 transition">
-          <span class="text-3xl">📁</span>
+        <button data-folder="${name}" class="folder-btn rounded-2xl p-4 bg-slate-800 hover:bg-purple-700/70 border border-slate-600 flex flex-col items-center gap-2 active:scale-95 transition">
+          ${avatarImg(name, 'w-14 h-14 rounded-full object-cover border-2 border-purple-400/70')}
           <span class="font-bold text-white">${name}</span>
           <span class="text-[10px] text-slate-400">10 memes</span>
         </button>
@@ -1429,12 +1463,14 @@
         wrap.innerHTML = PLAYERS.map(name => {
           const isTaken = taken.includes(name);
           return `
-            <button data-name="${name}" ${isTaken ? 'disabled' : ''} class="join-name-btn rounded-2xl p-4 font-bold text-base border-2 transition ${
+            <button data-name="${name}" ${isTaken ? 'disabled' : ''} class="join-name-btn rounded-2xl p-3.5 font-bold text-base border-2 transition flex flex-col items-center gap-2 ${
               isTaken
                 ? 'bg-slate-900/50 border-slate-800 text-slate-500 cursor-not-allowed'
                 : 'bg-slate-800 hover:bg-purple-600 border-purple-400/50 text-white active:scale-95'
             }">
-              ${name} ${isTaken ? '<div class="text-[10px] font-normal">Already joined</div>' : ''}
+              ${avatarImg(name, `w-14 h-14 rounded-full object-cover border-2 ${isTaken ? 'border-slate-700 grayscale opacity-50' : 'border-amber-400/80'}`)}
+              <span>${name}</span>
+              ${isTaken ? '<div class="text-[10px] font-normal -mt-1">Already joined</div>' : ''}
             </button>
           `;
         }).join('');
@@ -1442,7 +1478,7 @@
           btn.onclick = () => {
             myName = btn.dataset.name;
             const badge = document.getElementById('playerIdentityBadge');
-            badge.textContent = myName;
+            badge.innerHTML = `<span class="flex items-center gap-1.5">${avatarImg(myName, 'w-5 h-5 rounded-full object-cover border border-white/60')}<span>${myName}</span></span>`;
             badge.classList.remove('hidden');
             document.getElementById('joinedNameText').textContent = myName;
             if (hostConn && hostConn.open) {
