@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meme the Yoxalls 2026</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Fredoka for fun party headings -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- PeerJS for zero-config static GitHub Pages multiplayer -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <!-- QRCode.js for scannable join QR code -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Canvas Confetti for round winners -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top left, #2e1065 0%, #0f172a 48%, #020617 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .glass-card {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .gold-glow {
+      box-shadow: 0 0 28px rgba(250, 204, 21, 0.28);
+    }
+    .purple-glow {
+      box-shadow: 0 0 28px rgba(168, 85, 247, 0.3);
+    }
+    .qr-box img, .qr-box canvas {
+      margin: 0 auto;
+      border-radius: 0.75rem;
+    }
+    /* Smooth scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+    @keyframes popIn {
+      0% { transform: scale(0.9); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.28s ease-out forwards; }
+  </style>
+</head>
+<body class="overflow-x-hidden antialiased">
+
+  <!-- Custom Non-Blocking Toast / Modal Container -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl bg-amber-400 text-slate-950 font-bold shadow-2xl text-sm md:text-base transition-all"></div>
+
+  <!-- Confirm Modal (replaces alert/confirm) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-4">
+    <div class="glass-card rounded-3xl max-w-md w-full p-6 text-center space-y-4">
+      <h3 id="confirmTitle" class="text-2xl font-bold text-amber-300">Start Game?</h3>
+      <p id="confirmMessage" class="text-slate-300 text-sm"></p>
+      <div class="flex gap-3 justify-center pt-2">
+        <button id="confirmCancel" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 font-semibold">Cancel</button>
+        <button id="confirmOk" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-bold hover:brightness-110">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Always-Available QR Code Modal for Rejoining Mid-Game -->
+  <div id="qrModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+    <div class="glass-card rounded-3xl max-w-sm w-full p-6 text-center space-y-4 animate-pop">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xl font-bold text-amber-300">📱 Rejoin Game</h3>
+        <button id="closeQrModalBtn" class="w-8 h-8 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div class="bg-white rounded-2xl p-4 shadow-xl">
+        <div id="modalQrContainer" class="qr-box flex items-center justify-center min-h-[200px]"></div>
+      </div>
+      <p class="text-xs text-slate-300">Closed your browser? Scan this QR code on your phone to jump right back in!</p>
+      <p id="modalJoinUrlDisplay" class="text-[11px] text-purple-300 break-all font-mono"></p>
+      <button id="modalCopyJoinLinkBtn" class="w-full py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm transition">
+        📋 Copy Join Link
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MAIN SCREEN (TV / LAPTOP HOST VIEW)
+       ========================================================= -->
+  <div id="hostView" class="hidden min-h-screen flex flex-col">
+    <!-- Top Bar -->
+    <header class="glass border-b border-slate-700/60 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-fuchsia-500 via-purple-600 to-amber-400 flex items-center justify-center text-2xl shadow-lg">😂</div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-bold tracking-tight bg-gradient-to-r from-amber-300 via-pink-300 to-purple-300 bg-clip-text text-transparent">
+            Meme the Yoxalls 2026
+          </h1>
+          <div class="flex items-center gap-2 text-xs text-slate-400">
+            <span id="hostConnDot" class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="hostConnText">Starting room...</span>
+            <span class="mx-1">•</span>
+            <span>Room: <strong id="hostRoomCode" class="text-amber-300 tracking-wider">----</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Running Game Timer -->
+        <div id="gameTimerBadge" class="px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-600 text-xs sm:text-sm font-mono font-bold text-emerald-300 flex items-center gap-1.5">
+          <span>⏱</span>
+          <span id="gameTimerDisplay">00:00</span>
+        </div>
+        <!-- Always-Available QR Code Button -->
+        <button id="showQrModalBtn" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 border border-purple-400/50 text-xs sm:text-sm font-bold text-white shadow-lg transition">
+          📱 Show QR
+        </button>
+        <button id="toggleSimBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-semibold text-purple-200 transition">
+          🧪 Test Mode
+        </button>
+        <button id="copyJoinLinkBtn" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs sm:text-sm font-semibold text-slate-200 transition">
+          📋 Copy Join Link
+        </button>
+        <button id="resetGameBtn" class="px-3 py-2 rounded-xl bg-rose-950/70 hover:bg-rose-900 border border-rose-700/60 text-xs sm:text-sm font-semibold text-rose-200 transition">
+          ↺ Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Layout: Stage + Always-Visible Real-Time Leaderboard -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-5 p-4 sm:p-6 max-w-[1600px] w-full mx-auto">
+      <!-- Left / Center Game Stage -->
+      <section class="lg:col-span-8 xl:col-span-9 flex flex-col gap-5">
+
+        <!-- PHASE 1: LOBBY -->
+        <div id="hostLobby" class="glass rounded-3xl p-5 sm:p-7 space-y-6 animate-pop">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <!-- QR Code Join Card -->
+            <div class="md:col-span-5 bg-white rounded-3xl p-5 text-slate-900 text-center shadow-2xl">
+              <p class="text-xs font-extrabold uppercase tracking-widest text-purple-700 mb-2">Scan With Your Phone</p>
+              <div id="qrCodeContainer" class="qr-box flex items-center justify-center min-h-[190px]"></div>
+              <p class="text-xs text-slate-600 mt-3 break-all font-medium" id="joinUrlDisplay">Generating link...</p>
+            </div>
+
+            <!-- Lobby Intro & Player Checklist -->
+            <div class="md:col-span-7 space-y-4">
+              <div>
+                <span class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-purple-500/20 text-purple-200 border border-purple-400/30 mb-2">
+                  FAMILY PARTY MODE
+                </span>
+                <h2 class="text-3xl sm:text-4xl font-bold text-white leading-tight">Who's playing tonight?</h2>
+                <p class="text-slate-300 text-sm sm:text-base mt-1">
+                  Scan the QR code on your phone, tap your name, and get ready to caption the Yoxalls!
+                </p>
+              </div>
+
+              <!-- 6 Fixed Players Grid -->
+              <div id="lobbyPlayersGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+
+              <!-- Play Button -->
+              <div class="pt-2 flex flex-wrap items-center gap-3">
+                <button id="startPlayBtn" class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-500 text-slate-950 font-extrabold text-lg shadow-xl gold-glow hover:scale-[1.02] active:scale-[0.98] transition">
+                  ▶ PLAY
+                </button>
+                <span id="lobbyReadyHint" class="text-sm text-slate-400">Waiting for players to scan in...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PHASE 2: ACTIVE ROUND -->
+        <div id="hostRoundStage" class="hidden glass rounded-3xl p-5 sm:p-7 space-y-6 animate-pop">
+          <!-- Round Banner -->
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/60 pb-4">
+            <div class="flex items-center gap-3">
+              <span id="roundNumberBadge" class="px-3.5 py-1.5 rounded-full bg-purple-600/40 border border-purple-400/40 text-purple-100 font-bold text-sm">
+                Round 1
+              </span>
+              <span id="roundPhaseBadge" class="px-3.5 py-1.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200 font-bold text-sm">
+                Host Picking Meme
+              </span>
+            </div>
+            <div class="text-sm sm:text-base text-slate-200">
+              👑 Round Host: <strong id="currentRoundHostName" class="text-amber-300 text-lg">---</strong>
+            </div>
+          </div>
+
+          <!-- Waiting for Host to Pick Meme -->
+          <div id="stageWaitingForMeme" class="py-12 text-center space-y-4">
+            <div class="text-6xl animate-bounce">🖼️</div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-white">
+              <span id="waitingHostName" class="text-amber-300">Host</span> is choosing a meme...
+            </h2>
+            <p class="text-slate-400 max-w-md mx-auto">
+              They're browsing the family folders (Craig, Vickie, Olivia, Darcy, Rose, Steve) on their phone right now!
+            </p>
+          </div>
+
+          <!-- Selected Meme Display + Status / Revealed Answers -->
+          <div id="stageMemeActive" class="hidden space-y-6">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              <!-- Meme Frame -->
+              <div class="xl:col-span-6 bg-slate-950/90 rounded-3xl p-3 border-2 border-purple-500/40 purple-glow">
+                <img id="mainMemeImage" src="" alt="Current Round Meme" class="w-full max-h-[420px] object-contain rounded-2xl mx-auto bg-slate-900" />
+                <div class="flex items-center justify-between px-2 pt-2 text-xs text-slate-400">
+                  <span id="mainMemeLabel" class="font-semibold text-purple-300">meme</span>
+                  <span>Current Round Meme</span>
+                </div>
+              </div>
+
+              <!-- Right Side of Stage: Secret Lock-Ins OR Revealed Options OR Winner -->
+              <div class="xl:col-span-6 space-y-4">
+                <!-- Sub-panel: Captioning (Secret Lock-in Status) -->
+                <div id="stageLockInPanel" class="space-y-4">
+                  <h3 class="text-xl font-bold text-white">🔒 Players Locking In Answers</h3>
+                  <p class="text-sm text-slate-400">Answers stay completely secret until you click Reveal!</p>
+                  <div id="lockInStatusGrid" class="grid grid-cols-2 gap-3"></div>
+                  <button id="revealAnswersBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white font-extrabold text-lg shadow-xl hover:brightness-110 transition">
+                    👀 Reveal Answers
+                  </button>
+                </div>
+
+                <!-- Sub-panel: Revealed Answers (Anonymous) / Winner -->
+                <div id="stageRevealPanel" class="hidden space-y-4">
+                  <div class="flex items-center justify-between">
+                    <h3 id="revealPanelTitle" class="text-xl font-bold text-amber-300">🤫 Anonymous Submissions</h3>
+                    <span id="revealPanelSub" class="text-xs px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-200 font-bold">
+                      Host is judging on their phone
+                    </span>
+                  </div>
+                  <div id="revealedAnswersList" class="space-y-3"></div>
+
+                  <!-- Winner Celebration Card -->
+                  <div id="winnerBanner" class="hidden rounded-2xl p-4 bg-gradient-to-r from-amber-400/25 via-yellow-300/20 to-orange-400/25 border-2 border-amber-400 text-center space-y-1 gold-glow animate-pop">
+                    <div class="text-3xl">🏆</div>
+                    <p class="text-sm uppercase tracking-wider text-amber-200 font-bold">Round Winner</p>
+                    <h4 id="winnerPlayerName" class="text-3xl font-extrabold text-white">---</h4>
+                    <p class="text-xs text-amber-100">+1 point awarded!</p>
+                  </div>
+
+                  <button id="nextRoundBtn" class="hidden w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-lg shadow-xl hover:brightness-110 transition">
+                    Next Round ➡
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Local Test Mode Simulator (Optional Drawer so you can test on 1 laptop!) -->
+        <div id="simPanel" class="hidden glass rounded-3xl p-5 border border-purple-500/40 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-lg font-bold text-purple-200">🧪 Single-Device Test Mode</h3>
+              <p class="text-xs text-slate-400">Open player phone links in new tabs OR simulate players right here to test the full flow.</p>
+            </div>
+            <button id="simAddAllBtn" class="px-3 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-xs font-bold">
+              + Join All 6 Demo Players
+            </button>
+          </div>
+          <div id="simQuickActions" class="flex flex-wrap gap-2 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: ALWAYS-VISIBLE REAL-TIME LEADERBOARD -->
+      <aside class="lg:col-span-4 xl:col-span-3">
+        <div class="glass rounded-3xl p-5 sticky top-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-700/70 pb-3">
+            <h2 class="text-xl font-bold text-amber-300 flex items-center gap-2">
+              <span>🏆</span> Leaderboard
+            </h2>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">Live</span>
+          </div>
+          <div id="leaderboardList" class="space-y-2.5"></div>
+          <div class="pt-2 border-t border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+            Tip: Upload your images alongside <code class="text-purple-300">index.html</code> as <code class="text-amber-300">craigmeme1.jpg</code> … <code class="text-amber-300">stevememe10.jpg</code>.
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       MOBILE CONTROLLER VIEW (PLAYER PHONE VIA ?room=XXXX)
+       ========================================================= -->
+  <div id="playerView" class="hidden min-h-screen flex flex-col max-w-lg mx-auto p-4 pb-10">
+    <!-- Player Header -->
+    <header class="glass rounded-2xl px-4 py-3 flex items-center justify-between mb-4">
+      <div>
+        <h1 class="text-lg font-bold bg-gradient-to-r from-amber-300 to-pink-300 bg-clip-text text-transparent">
+          Meme the Yoxalls 2026
+        </h1>
+        <div class="flex items-center gap-1.5 text-xs text-slate-400">
+          <span id="playerConnDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="playerConnText">Connecting to room...</span>
+        </div>
+      </div>
+      <div id="playerIdentityBadge" class="hidden px-3 py-1 rounded-full bg-purple-600/40 border border-purple-400/50 text-xs font-bold text-purple-100">
+        ---
+      </div>
+    </header>
+
+    <!-- STEP 1: Choose Your Name -->
+    <div id="playerJoinScreen" class="glass rounded-3xl p-5 space-y-4 animate-pop">
+      <div class="text-center">
+        <div class="text-4xl mb-1">👋</div>
+        <h2 class="text-2xl font-bold text-white">Who are you?</h2>
+        <p class="text-sm text-slate-400">Tap your name to claim your phone controller.</p>
+      </div>
+      <div id="playerNameButtons" class="grid grid-cols-2 gap-3"></div>
+    </div>
+
+    <!-- STEP 2: Waiting in Lobby -->
+    <div id="playerLobbyWait" class="hidden glass rounded-3xl p-6 text-center space-y-4 animate-pop">
+      <div class="text-5xl animate-bounce">🎉</div>
+      <h2 class="text-2xl font-bold text-white">You're in, <span id="joinedNameText" class="text-amber-300">---</span>!</h2>
+      <p class="text-slate-300 text-sm">Keep an eye on the main screen. Waiting for the host to press <strong>PLAY</strong>.</p>
+    </div>
+
+    <!-- STEP 3A: ROUND HOST — Choose Folder & Meme (1..10) -->
+    <div id="playerHostPickScreen" class="hidden glass rounded-3xl p-5 space-y-4 animate-pop">
+      <div class="text-center bg-amber-400/15 border border-amber-400/40 rounded-2xl p-3">
+        <span class="text-2xl">👑</span>
+        <h2 class="text-xl font-extrabold text-amber-300">You are the host!</h2>
+        <p class="text-xs text-amber-100 mt-0.5">Choose a family folder, then pick a meme for this round.</p>
+      </div>
+
+      <!-- Folder Selection -->
+      <div id="folderSelectView" class="space-y-3">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-slate-300">1. Choose a Folder</h3>
+        <div id="folderButtonsGrid" class="grid grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- 10 Memes Grid inside Folder -->
+      <div id="memeSelectView" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-purple-200">
+            Folder: <span id="selectedFolderTitle" class="text-amber-300">---</span>
+          </h3>
+          <button id="backToFoldersBtn" class="px-3 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold">
+            ← Folders
+          </button>
+        </div>
+        <div id="memeThumbGrid" class="grid grid-cols-2 gap-3"></div>
+      </div>
+    </div>
+
+    <!-- STEP 3B: ROUND HOST — Waiting for Players to Lock In / Judging -->
+    <div id="playerHostJudgeScreen" class="hidden glass rounded-3xl p-5 space-y-4 animate-pop">
+      <div class="text-center">
+        <span class="text-3xl">👑</span>
+        <h2 class="text-xl font-bold text-amber-300">You are the Round Host</h2>
+        <p id="hostJudgeStatusText" class="text-sm text-slate-300 mt-1">
+          Waiting for everyone else to lock in their meme captions...
+        </p>
+      </div>
+      <div class="bg-slate-950 rounded-2xl p-2 border border-purple-500/30">
+        <img id="hostPhoneMemePreview" src="" alt="Selected Meme" class="w-full max-h-56 object-contain rounded-xl mx-auto" />
+      </div>
+      <!-- Anonymous choices appear here once main screen clicks Reveal -->
+      <div id="hostJudgeChoicesWrap" class="hidden space-y-3">
+        <h3 class="text-sm font-bold uppercase tracking-wider text-amber-200 text-center">
+          Tap the funniest caption to win! (Names are hidden)
+        </h3>
+        <div id="hostJudgeChoicesList" class="space-y-3"></div>
+      </div>
+    </div>
+
+    <!-- STEP 3C: NON-HOST PLAYER — Waiting for Host to Pick Meme -->
+    <div id="playerWaitingForHost" class="hidden glass rounded-3xl p-6 text-center space-y-4 animate-pop">
+      <div class="text-5xl animate-pulse">⏳</div>
+      <h2 class="text-2xl font-bold text-white">Waiting for host...</h2>
+      <p class="text-slate-300 text-sm">
+        <strong id="playerSeeHostName" class="text-amber-300">---</strong> is picking the meme for this round.
+      </p>
+    </div>
+
+    <!-- STEP 3D: NON-HOST PLAYER — Caption Category & Phrase Selection -->
+    <div id="playerCaptionScreen" class="hidden glass rounded-3xl p-5 space-y-4 animate-pop">
+      <div class="bg-slate-950 rounded-2xl p-2 border border-purple-500/30">
+        <img id="playerMemeDisplay" src="" alt="Current Meme" class="w-full max-h-56 object-contain rounded-xl mx-auto" />
+      </div>
+
+      <!-- Theme picker -->
+      <div id="themeSelectSection" class="space-y-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Pick a Caption Theme</h3>
+        <div id="themeButtonsGrid" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <!-- Phrases list -->
+      <div id="phraseSelectSection" class="hidden space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 id="activeThemeTitle" class="text-xs font-bold uppercase tracking-wider text-amber-300">Theme</h3>
+          <button id="backToThemesBtn" class="text-xs text-purple-300 underline">Change theme</button>
+        </div>
+        <div id="phrasesList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- Lock In Button -->
+      <button id="lockInBtn" disabled class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-base disabled:opacity-40 disabled:cursor-not-allowed shadow-xl transition">
+        🔒 Lock In Answer
+      </button>
+    </div>
+
+    <!-- STEP 3E: NON-HOST PLAYER — Locked In / Waiting for Reveal & Winner -->
+    <div id="playerLockedScreen" class="hidden glass rounded-3xl p-6 text-center space-y-4 animate-pop">
+      <div class="text-5xl">🔒</div>
+      <h2 class="text-2xl font-bold text-emerald-300">Answer Locked In!</h2>
+      <p class="text-sm text-slate-300">Your choice is kept secret until the reveal on the main screen.</p>
+      <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3 text-sm text-amber-200 font-semibold italic">
+        "<span id="myLockedCaptionText"></span>"
+      </div>
+    </div>
+
+    <!-- STEP 4: ROUND OVER SUMMARY ON PHONE -->
+    <div id="playerRoundOverScreen" class="hidden glass rounded-3xl p-6 text-center space-y-3 animate-pop">
+      <div id="phoneRoundResultIcon" class="text-5xl">🏆</div>
+      <h2 id="phoneRoundResultTitle" class="text-2xl font-bold text-amber-300">Round Complete!</h2>
+      <p id="phoneRoundResultMsg" class="text-sm text-slate-200"></p>
+      <p class="text-xs text-slate-400 pt-2">Watch the main screen for the next round...</p>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION & EDITABLE CONTENT
+    // =========================================================================
+
+    // Fixed Yoxalls family player list
+    const PLAYERS = ['Craig', 'Vickie', 'Olivia', 'Darcy', 'Rose', 'Steve'];
+
+    // Where your meme images live.
+    // Leave empty '' if images are in the SAME folder as index.html (e.g. craigmeme1.jpg)
+    // Or set to 'images/' if you put them in an images/ subfolder!
+    const IMAGE_BASE_PATH = '';
+
+    // Helper following your exact naming convention: player name (lowercase) + 'meme' + 1..10 + '.jpg'
+    function getMemeFilename(playerName, num) {
+      return `${IMAGE_BASE_PATH}${playerName.toLowerCase()}meme${num}.jpg`;
+    }
+
+    // -------------------------------------------------------------------------
+    // CAPTION BANK — Populated with your master Yoxalls captions
+    // -------------------------------------------------------------------------
+    const CAPTION_THEMES = [
+      { id: 'person_fun',     label: 'person specific (fun)',  emoji: '😄' },
+      { id: 'person_rude',    label: 'person specific (rude)', emoji: '😈' },
+      { id: 'family_specific',label: 'family specific',        emoji: '🏠' },
+      { id: 'whole_family',   label: 'whole family',           emoji: '👨‍👩‍👧‍👦' },
+      { id: 'sister_squabbles',label:'sister squabbles',       emoji: '💥' },
+      { id: 'after_dark',     label: 'after dark',             emoji: '🌙' }
+    ];
+
+    const CAPTION_BANK = {
+      person_fun: {
+        Vickie: [
+          'Vickie saying "you look peaceful" to Craig while he naps on the sofa',
+          'Vickie measuring you up with her eyes, purely out of habit',
+          "When Vickie uses her calm work voice and everyone knows they're in trouble",
+          "Vickie asking if anyone's thought about pre-paying, over Christmas dinner",
+          'When someone says they\'re "dead tired" and Vickie perks up',
+          "Vickie's face when the family argument is louder than anything she hears at work",
+          '"At least my clients don\'t answer back" - Vickie, daily',
+          'Vickie taking a work call in her soft voice seconds after screaming up the stairs',
+          "When Vickie says she'll bury the hatchet and you check which one of you it's in",
+          'Vickie choosing the music for your funeral because you left a wet towel on the bed'
+        ],
+        Craig: [
+          'Craig, IT genius, defeated by the TV remote',
+          'Craig asking "have you tried turning it off and on again?" to a crying child',
+          'When the Wi-Fi drops and five heads slowly turn to Craig',
+          'Craig saying "it\'s a two minute job" and vanishing until Easter',
+          'Craig explaining the new router to people who only asked for the password',
+          'When Craig blocks TikTok and suddenly has no family',
+          'Craig\'s face when Nanna says she\'s "deleted the internet"',
+          "Craig pretending he can't fix the printer so he can have some peace",
+          "Craig's drawer of 400 cables, one of which might be useful one day",
+          'Craig checking the router logs and announcing who was up at 3am'
+        ],
+        Olivia: [
+          'Olivia saying "who cut your hair?" knowing full well it was her',
+          'Olivia offering a "tiny trim" and you leaving with a completely new identity',
+          "Olivia asking if you're going anywhere nice this year, to her own dad",
+          "Olivia's face when Mum says she's cut her fringe herself",
+          'Olivia charging the family "mates rates" which is somehow full price',
+          'When Olivia says "trust me" while holding the bleach',
+          'Olivia, 21, fully grown adult, shouting "MUM, she started it"',
+          "Olivia knowing all the town gossip before it's even happened"
+        ],
+        Darcy: [
+          "Darcy analysing the media representation of Grampy's war stories",
+          'Darcy explaining that Nanna\'s posh voice is a "social construct"',
+          "Darcy calling it sociology research when she's just being nosy",
+          'Darcy doing A level revision by watching six hours of reality telly',
+          'Darcy, 16, knowing absolutely everything and also where nothing is',
+          'When Darcy says "that\'s so problematic" about the Christmas cracker joke',
+          "Darcy asking for a lift with the confidence of someone who's never paid for petrol",
+          'Darcy writing an essay titled "My Family: A Case Study in Chaos"'
+        ],
+        Rose: [
+          'Nanna Rose pronouncing Lidl as "Lee-dell"',
+          'Rose saying "one doesn\'t" immediately before one absolutely does',
+          "Nanna's phone voice when the number is withheld",
+          'Rose calling a sausage roll "a pork en croute"',
+          'Nanna serving supermarket own-brand fizz in a crystal flute',
+          'Rose sticking her little finger out while eating a Pot Noodle',
+          'Nanna being posh until someone nicks her parking space',
+          'Rose telling the neighbours Craig "works in technology, like the Pentagon"',
+          'Nanna describing Vickie\'s job as "events planning"',
+          'Rose saying "we holiday abroad" about a caravan in Rhyl'
+        ],
+        Steve: [
+          '"During the war..." and everyone suddenly needs the toilet',
+          'Steve saying "during the war" about a war he\'d have had to time travel to',
+          '"In the Navy we didn\'t have Wi-Fi, we had SEASICKNESS" - Grampy',
+          'Steve comparing the queue at Aldi to life at sea',
+          'Grampy saluting the microwave when it pings',
+          "Steve's story starting in 1970 something and ending next Tuesday",
+          'Grampy calling the bathroom "the heads" and Nanna pretending she didn\'t hear',
+          "Steve saying he's seen worse, about literally anything",
+          'Grampy falling asleep halfway through his own war story',
+          'Steve insisting he can navigate without the sat nav, ending up in Wales'
+        ]
+      },
+      person_rude: {
+        Vickie: [
+          'Vickie coming home from work and announcing she needs gin, a bra off and silence',
+          "Vickie's bra hitting the floor before the front door's shut",
+          "Vickie using her soothing funeral voice to tell Craig he's being a knob",
+          'When Craig asks "was it good for you?" and Vickie says "it was a lovely short service"',
+          'Vickie describing Craig\'s performance as "brief but dignified"',
+          'Vickie in her smart black suit swearing like a squaddie in the car',
+          "When Craig suggests role play and Vickie asks if she can be someone who's asleep",
+          'Vickie saying "not tonight, I\'ve been on my feet all day"',
+          'Vickie offering to have Craig cremated if he leaves the toilet seat up again',
+          'The noise Vickie makes getting into bed, which is not the noise Craig hoped for',
+          'Vickie on her third prosecco ranking the family by who annoys her most',
+          'When Vickie says "bring me something hot and satisfying" and means chips',
+          'Vickie\'s "out of office" face when someone under this roof says "Muuum"',
+          'Vickie buying sexy underwear and then wearing the big comfy knickers anyway',
+          'When Vickie says she likes a man in uniform and Craig puts on his work lanyard',
+          'Vickie telling the whole table exactly what Craig sounds like on the toilet'
+        ],
+        Craig: [
+          'Craig calling it his "joystick" and being asked to leave the room',
+          'Craig saying "I\'ll be up in five minutes" and Vickie finishing without him... her book',
+          'When Craig asks for a bit of attention and Vickie tells him to raise a ticket',
+          "Craig's hard drive: large in his stories, floppy in reality",
+          'Craig spending 40 minutes on the toilet "checking emails"',
+          "Craig walking round in his pants as if they're formal wear",
+          'When Craig says he\'s "great with his hands" and the shelf falls down',
+          'Craig suggesting an early night at 6pm with a suspicious little eyebrow',
+          "Craig's dad dancing, which should carry an 18 certificate",
+          'Craig promising a long session and meaning updating the firewall',
+          'Craig farting on a work call and blaming the microphone',
+          'Craig putting on aftershave and Vickie asking what he\'s done',
+          'Craig\'s "sexy voice", which sounds like a sat nav with a cold',
+          'Craig asking for a performance review after bedtime',
+          "When Craig's password turns out to be far filthier than anyone expected",
+          'Craig sucking his stomach in as Vickie walks past'
+        ],
+        Olivia: [
+          'Olivia doing a full head of highlights with the hangover from hell',
+          'Olivia saying "I\'m only having one" at the start of a three-day event',
+          'Olivia crawling in at 4am with one shoe and half a kebab',
+          'Olivia telling a client "that\'s gorgeous, babe" while thinking "what the hell"',
+          "Olivia's salon gossip, too filthy for Nanna and exactly what Nanna wants",
+          'Olivia after one WKD too many, offering the dog a perm',
+          'When Olivia says "I\'m never drinking again" for the 52nd time this year',
+          'Olivia\'s face when a client says "just do whatever" and then cries'
+        ],
+        Darcy: [],
+        Rose: [
+          'Nanna Rose saying "pardon my French" and then not speaking any French',
+          'Rose breaking wind and looking accusingly at the dog, in a posh voice',
+          'Nanna calling her knickers "intimates" and still hanging them off the caravan',
+          'Rose after two Baileys telling everyone about her honeymoon',
+          'Nanna winking at the butcher and asking for a nice thick sausage',
+          'Rose describing Grampy\'s performance as "rather below standard, darling"',
+          'Nanna pretending not to know what that means while laughing far too hard',
+          'Rose reading a very saucy paperback behind a gardening magazine',
+          'Nanna calling someone a "complete and utter arse" with perfect diction',
+          'Rose saying she was "quite the catch" and Grampy saying she was catching something',
+          'Nanna twerking once and needing a new hip',
+          'Rose telling Vickie to put "insatiable" on her headstone',
+          "Nanna's posh accent vanishing the second she stubs her toe",
+          'Rose saying "one is feeling frisky" and Steve pretending to be asleep',
+          'Nanna wearing her best pearls and absolutely nothing sensible after sherry',
+          'Rose asking Craig to delete her search for "hunky firemen"'
+        ],
+        Steve: [
+          '"During the war..." followed by a story that gets Grampy sent to the kitchen',
+          'Grampy saying "all hands on deck" and Nanna slapping them away',
+          'Steve boasting about a girl in every port, then remembering Rose is there',
+          "Grampy's naval tattoo, which used to be a mermaid and is now a walrus",
+          'Steve announcing "torpedo away!" from behind the bathroom door',
+          'Grampy claiming he once held his breath, and other things, for four minutes',
+          'Steve asking Nanna to polish his medals and getting a tea towel thrown at him',
+          "Grampy's trousers falling down mid-salute",
+          "Steve saying he's still got it, but can't remember where he put it",
+          'Grampy releasing a fart so big he shouts "man overboard!"',
+          'Steve calling bedtime "going below deck" with a horrible grin',
+          "Grampy's little blue pill kicking in halfway through the King's Speech",
+          "Steve's periscope going up at the mention of Carol from the bakery",
+          'Grampy saying "in the Navy we slept naked" and nobody asked',
+          'Steve needing a lie down after hoisting the mainsail',
+          'Grampy describing a foreign port in far too much detail'
+        ]
+      },
+      family_specific: [],
+      whole_family: [
+        'The family group chat at 7am: 46 messages, no information',
+        'When Grampy says "war", Nanna says "darling" and Craig says "reboot", bingo!',
+        'Christmas dinner: one funeral joke, two door slams and a war story',
+        'The family photo where only Nanna knew it was being taken',
+        'When nobody will admit who finished the Baileys',
+        "Six people, one bathroom, and Grampy's just gone in with the paper"
+      ],
+      sister_squabbles: [
+        'When one sister borrows a top and the other one declares war',
+        'Olivia and Darcy arguing over who breathed first',
+        'The sisters teaming up, which is far more frightening than the fighting',
+        '"She\'s looking at me!" - ages 16 and 21',
+        "Fighting over the front seat like it's a family inheritance",
+        'When the hair straighteners go missing and there is one suspect',
+        'Vickie offering both daughters a discount plot, side by side, forever',
+        'Craig putting his headphones on as the first door slams'
+      ],
+      after_dark: [
+        'Vickie saying she likes a stiff one after work, and meaning a gin',
+        'Craig offering to show Vickie his hard drive',
+        "Vickie telling Craig to stop mid-cuddle because work's calling",
+        '"Have you tried turning me on again?" - Craig, optimistically',
+        'Craig\'s "early night" being cancelled by a software update',
+        "Vickie telling Craig she's had livelier partners at work",
+        'Steve starting a story about shore leave and Rose throwing a cushion',
+        '"All the nice girls loved a sailor" - Grampy, about to be in trouble',
+        'Rose, very posh, after three sherries, swearing like a docker',
+        'Nanna accidentally buying something with batteries and calling it a "facial massager"',
+        "Grampy saying his torpedo's still in working order",
+        "Rose replying that it's been in dry dock since 1998",
+        'Craig clearing his browser history with the speed of a true professional',
+        'When Vickie says "wear something nice" and Craig comes down in just a tie',
+        'Steve asking Craig, loudly, where to get the little blue pills online',
+        'Vickie and Craig saying they\'re "wrapping presents" for two full hours',
+        "The bed creaking and it's just Craig's knees",
+        'Vickie and Craig scheduling romance in a shared calendar and both declining',
+        "Craig lighting candles and Vickie asking who's died",
+        'When the headboard bangs once and the whole house bangs back',
+        'Vickie asking for foreplay and Craig emptying the dishwasher, which works',
+        'Rose and Steve locking the caravan door in the middle of the afternoon',
+        'Nanna telling Vickie that Grampy "still likes to drop anchor"',
+        "When Craig's phone connects to the big speaker at the worst possible moment",
+        "Vickie and Craig's romantic weekend, mostly spent asleep and farting",
+        'Steve giving Craig bedroom advice that starts "during the war"',
+        'Vickie in something lacy while Craig says "hang on, just this email"',
+        'When Nanna finds the fluffy handcuffs and calls them "novelty bracelets"',
+        'Grampy and Nanna\'s safe word being "Portsmouth"',
+        'Craig asking Vickie to talk dirty and she lists the state of the oven'
+      ]
+    };
+
+    // Helper to return the right caption list based on theme & current meme subject
+    function getCaptionsForTheme(themeId, memePlayer) {
+      const entry = CAPTION_BANK[themeId];
+      if (!entry) return [];
+      if (Array.isArray(entry)) return entry;
+      if (memePlayer && Array.isArray(entry[memePlayer])) {
+        return entry[memePlayer];
+      }
+      return [];
+    }
+
+    // =========================================================================
+    // STATE & NETWORKING (PeerJS for zero-config GitHub Pages multiplayer)
+    // =========================================================================
+    const params = new URLSearchParams(window.location.search);
+    const roomParam = params.get('room');
+    const isPlayerMode = Boolean(roomParam);
+
+    let peer = null;
+    let roomCode = '';
+    const connections = new Map(); // playerName -> PeerJS DataConnection
+    const rawConns = [];           // all open host connections
+
+    // Canonical game state owned by the Main Screen (Host Laptop/TV)
+    const state = {
+      phase: 'lobby', // lobby | picking_meme | captioning | revealed | round_over
+      round: 0,
+      joinedPlayers: [],     // e.g. ['Craig', 'Vickie']
+      scores: Object.fromEntries(PLAYERS.map(p => [p, 0])),
+      hostRotation: [],      // shuffled queue of hosts so everyone gets a turn
+      roundHost: null,
+      selectedMeme: null,    // { player, num, src, label }
+      submissions: {},       // playerName -> caption (SECRET on main screen until revealed)
+      revealedOptions: [],   // shuffled [{ id, text, playerName }]
+      winner: null           // { playerName, text }
+    };
+
+    // Player-side local state
+    let hostConn = null;
+    let myName = null;
+    let mySelectedCaption = null;
+    let myLockedIn = false;
+    let playerStateSnapshot = null;
+
+    // Running game timer state
+    let gameStartTime = null;
+    let gameTimerInterval = null;
+
+    function formatElapsed(ms) {
+      const totalSec = Math.floor(ms / 1000);
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return hrs > 0 ? `${pad(hrs)}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+    }
+
+    function startGameTimer() {
+      if (gameTimerInterval) return; // already running
+      gameStartTime = Date.now();
+      const display = document.getElementById('gameTimerDisplay');
+      display.textContent = '00:00';
+      gameTimerInterval = setInterval(() => {
+        if (!gameStartTime) return;
+        display.textContent = formatElapsed(Date.now() - gameStartTime);
+      }, 1000);
+    }
+
+    function resetGameTimer() {
+      if (gameTimerInterval) {
+        clearInterval(gameTimerInterval);
+        gameTimerInterval = null;
+      }
+      gameStartTime = null;
+      const display = document.getElementById('gameTimerDisplay');
+      if (display) display.textContent = '00:00';
+    }
+
+    // UI Helpers
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function showConfirm(title, message, onOk) {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      const cleanup = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+      document.getElementById('confirmCancel').onclick = cleanup;
+      document.getElementById('confirmOk').onclick = () => {
+        cleanup();
+        onOk();
+      };
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (isPlayerMode) {
+        document.getElementById('playerView').classList.remove('hidden');
+        initPlayer(roomParam);
+      } else {
+        document.getElementById('hostView').classList.remove('hidden');
+        initHost();
+      }
+    });
+
+    // =========================================================================
+    // HOST (MAIN SCREEN) LOGIC
+    // =========================================================================
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'YX';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function getJoinUrl() {
+      const url = new URL(window.location.href);
+      url.search = `?room=${roomCode}`;
+      return url.toString();
+    }
+
+    function initHost() {
+      roomCode = generateRoomCode();
+      document.getElementById('hostRoomCode').textContent = roomCode;
+
+      const joinUrl = getJoinUrl();
+      document.getElementById('joinUrlDisplay').textContent = joinUrl;
+
+      // Render QR Code (Lobby + Rejoin Modal)
+      const qrEl = document.getElementById('qrCodeContainer');
+      qrEl.innerHTML = '';
+      const modalQrEl = document.getElementById('modalQrContainer');
+      modalQrEl.innerHTML = '';
+      document.getElementById('modalJoinUrlDisplay').textContent = joinUrl;
+      try {
+        new QRCode(qrEl, {
+          text: joinUrl,
+          width: 190,
+          height: 190,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+        new QRCode(modalQrEl, {
+          text: joinUrl,
+          width: 210,
+          height: 210,
+          colorDark: '#0f172a',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } catch (e) {
+        qrEl.innerHTML = `<div class="p-4 text-xs text-slate-600">QR library unavailable.<br/>Use the link below.</div>`;
+        modalQrEl.innerHTML = `<div class="p-4 text-xs text-slate-600">QR library unavailable.<br/>Use the link below.</div>`;
+      }
+
+      // Wire Always-Available QR Modal
+      const qrModal = document.getElementById('qrModal');
+      const copyJoinUrl = () => {
+        const temp = document.createElement('input');
+        temp.value = joinUrl;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        showToast('Join link copied!');
+      };
+      document.getElementById('showQrModalBtn').onclick = () => {
+        qrModal.classList.remove('hidden');
+        qrModal.classList.add('flex');
+      };
+      document.getElementById('closeQrModalBtn').onclick = () => {
+        qrModal.classList.add('hidden');
+        qrModal.classList.remove('flex');
+      };
+      qrModal.onclick = (e) => {
+        if (e.target === qrModal) {
+          qrModal.classList.add('hidden');
+          qrModal.classList.remove('flex');
+        }
+      };
+      document.getElementById('modalCopyJoinLinkBtn').onclick = copyJoinUrl;
+      // Wire host buttons
+      document.getElementById('copyJoinLinkBtn').onclick = copyJoinUrl;
+
+      document.getElementById('startPlayBtn').onclick = () => {
+        if (state.joinedPlayers.length < 2) {
+          showConfirm(
+            'Less than 2 players joined',
+            'You can start anyway to test, or wait for at least 2 players to scan in.',
+            () => startNextRound()
+          );
+        } else {
+          startNextRound();
+        }
+      };
+
+      document.getElementById('revealAnswersBtn').onclick = () => revealAnswers();
+      document.getElementById('nextRoundBtn').onclick = () => startNextRound();
+      document.getElementById('resetGameBtn').onclick = () => {
+        showConfirm('Reset the whole game?', 'This will clear scores and return to the lobby.', () => {
+          state.phase = 'lobby';
+          state.round = 0;
+          state.roundHost = null;
+          state.hostRotation = [];
+          state.selectedMeme = null;
+          state.submissions = {};
+          state.revealedOptions = [];
+          state.winner = null;
+          PLAYERS.forEach(p => state.scores[p] = 0);
+          resetGameTimer();
+          renderHost();
+          broadcastState();
+        });
+      };
+
+      // Test Mode Simulator Drawer
+      document.getElementById('toggleSimBtn').onclick = () => {
+        document.getElementById('simPanel').classList.toggle('hidden');
+      };
+      document.getElementById('simAddAllBtn').onclick = () => {
+        PLAYERS.forEach(p => {
+          if (!state.joinedPlayers.includes(p)) state.joinedPlayers.push(p);
+        });
+        showToast('All 6 demo players joined!');
+        renderHost();
+        broadcastState();
+      };
+
+      renderHost();
+    }
+
+    function getPublicStateForClients(targetPlayer) {
+      // Never leak other players' answers before reveal or who wrote which answer to the Round Host!
+      return {
+        phase: state.phase,
+        round: state.round,
+        joinedPlayers: state.joinedPlayers,
+        scores: state.scores,
+        roundHost: state.roundHost,
+        selectedMeme: state.selectedMeme,
+        lockedPlayers: Object.keys(state.submissions),
+        // Only reveal player attribution once winner is chosen
+        revealedOptions: state.phase === 'revealed'
+          ? state.revealedOptions.map(o => ({ id: o.id, text: o.text }))
+          : state.phase === 'round_over'
+            ? state.revealedOptions
+            : [],
+        winner: state.winner
+      };
+    }
+
+    function broadcastState() {
+      rawConns.forEach(conn => {
+        if (conn.open) {
+          conn.send({ type: 'STATE', payload: getPublicStateForClients(null) });
+        }
+      });
+    }
+
+    function handleHostMessage(conn, msg) {
+      if (!msg || !msg.type) return;
+
+      if (msg.type === 'CLAIM_PLAYER') {
+        const name = msg.name;
+        if (!PLAYERS.includes(name)) return;
+        if (!state.joinedPlayers.includes(name)) {
+          state.joinedPlayers.push(name);
+        }
+        connections.set(name, conn);
+        showToast(`${name} joined the game!`);
+        renderHost();
+        broadcastState();
+      }
+
+      if (msg.type === 'PICK_MEME' && state.phase === 'picking_meme') {
+        if (msg.from !== state.roundHost) return;
+        state.selectedMeme = {
+          player: msg.folderPlayer,
+          num: msg.num,
+          src: getMemeFilename(msg.folderPlayer, msg.num),
+          label: `${msg.folderPlayer.toLowerCase()}meme${msg.num}.jpg`
+        };
+        state.phase = 'captioning';
+        state.submissions = {};
+        renderHost();
+        broadcastState();
+      }
+
+      if (msg.type === 'LOCK_CAPTION' && state.phase === 'captioning') {
+        if (msg.from === state.roundHost) return;
+        state.submissions[msg.from] = msg.caption;
+        renderHost();
+        broadcastState();
+      }
+
+      if (msg.type === 'JUDGE_WINNER' && state.phase === 'revealed') {
+        if (msg.from !== state.roundHost) return;
+        const winOpt = state.revealedOptions.find(o => o.id === msg.optionId);
+        if (!winOpt) return;
+        state.winner = { playerName: winOpt.playerName, text: winOpt.text, optionId: winOpt.id };
+        state.scores[winOpt.playerName] = (state.scores[winOpt.playerName] || 0) + 1;
+        state.phase = 'round_over';
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 } });
+        }
+        renderHost();
+        broadcastState();
+      }
+    }
+
+    function startNextRound() {
+      if (state.joinedPlayers.length === 0) {
+        state.joinedPlayers.push('Craig', 'Vickie'); // fallback if forced empty
+      }
+      startGameTimer();
+      state.round += 1;
+      state.selectedMeme = null;
+      state.submissions = {};
+      state.revealedOptions = [];
+      state.winner = null;
+
+      // Rotate randomly through all joined players so everyone gets a turn as host
+      if (state.hostRotation.length === 0) {
+        state.hostRotation = shuffle([...state.joinedPlayers]);
+      }
+      state.roundHost = state.hostRotation.shift();
+      state.phase = 'picking_meme';
+
+      renderHost();
+      broadcastState();
+    }
+
+    function revealAnswers() {
+      const entries = Object.entries(state.submissions);
+      if (entries.length === 0) {
+        showToast('No answers locked in yet!');
+        return;
+      }
+      state.revealedOptions = shuffle(entries.map(([playerName, text], idx) => ({
+        id: `opt_${Date.now()}_${idx}`,
+        text,
+        playerName // kept secret during 'revealed' phase
+      })));
+      state.phase = 'revealed';
+      renderHost();
+      broadcastState();
+    }
+
+    function renderHost() {
+      // 1. Always-visible Real-Time Leaderboard
+      const lbEl = document.getElementById('leaderboardList');
+      const sorted = [...PLAYERS].sort((a, b) => (state.scores[b] || 0) - (state.scores[a] || 0));
+      lbEl.innerHTML = sorted.map((name, idx) => {
+        const joined = state.joinedPlayers.includes(name);
+        const isRoundHost = state.roundHost === name && state.phase !== 'lobby';
+        const score = state.scores[name] || 0;
+        const medal = idx === 0 && score > 0 ? '👑' : idx === 1 && score > 0 ? '🥈' : idx === 2 && score > 0 ? '🥉' : `${idx + 1}`;
+        return `
+          <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl border transition ${
+            isRoundHost
+              ? 'bg-amber-400/15 border-amber-400/50'
+              : joined
+                ? 'bg-slate-800/80 border-slate-700'
+                : 'bg-slate-900/40 border-slate-800/60 opacity-55'
+          }">
+            <div class="flex items-center gap-2.5">
+              <span class="w-6 text-center font-bold text-amber-300 text-sm">${medal}</span>
+              <div>
+                <div class="font-bold text-sm text-white flex items-center gap-1.5">
+                  ${name}
+                  ${isRoundHost ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold">HOST</span>' : ''}
+                </div>
+                <div class="text-[10px] ${joined ? 'text-emerald-400' : 'text-slate-500'}">
+                  ${joined ? 'Online' : 'Waiting...'}
+                </div>
+              </div>
+            </div>
+            <div class="text-xl font-extrabold text-amber-300">${score}</div>
+          </div>
+        `;
+      }).join('');
+
+      // 2. Lobby vs Active Stage
+      const lobbyEl = document.getElementById('hostLobby');
+      const roundEl = document.getElementById('hostRoundStage');
+
+      if (state.phase === 'lobby') {
+        lobbyEl.classList.remove('hidden');
+        roundEl.classList.add('hidden');
+
+        const grid = document.getElementById('lobbyPlayersGrid');
+        grid.innerHTML = PLAYERS.map(name => {
+          const joined = state.joinedPlayers.includes(name);
+          return `
+            <div class="rounded-2xl p-4 border-2 transition flex flex-col items-center justify-center gap-1.5 ${
+              joined
+                ? 'bg-emerald-500/15 border-emerald-400 text-white shadow-lg'
+                : 'bg-slate-900/60 border-slate-700/70 text-slate-400'
+            }">
+              <span class="text-2xl">${joined ? '✅' : '⏳'}</span>
+              <span class="font-bold text-base">${name}</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wide ${joined ? 'text-emerald-300' : 'text-slate-500'}">
+                ${joined ? 'Signed In' : 'Not Yet'}
+              </span>
+            </div>
+          `;
+        }).join('');
+
+        document.getElementById('lobbyReadyHint').textContent =
+          `${state.joinedPlayers.length} / ${PLAYERS.length} players signed in`;
+      } else {
+        lobbyEl.classList.add('hidden');
+        roundEl.classList.remove('hidden');
+
+        document.getElementById('roundNumberBadge').textContent = `Round ${state.round}`;
+        document.getElementById('currentRoundHostName').textContent = state.roundHost || '---';
+        document.getElementById('waitingHostName').textContent = state.roundHost || 'Host';
+
+        const phaseLabels = {
+          picking_meme: 'Host Picking Meme',
+          captioning: 'Secret Captioning',
+          revealed: 'Host Judging Answers',
+          round_over: 'Winner Revealed!'
+        };
+        document.getElementById('roundPhaseBadge').textContent = phaseLabels[state.phase] || state.phase;
+
+        const waitMeme = document.getElementById('stageWaitingForMeme');
+        const activeMeme = document.getElementById('stageMemeActive');
+
+        if (state.phase === 'picking_meme') {
+          waitMeme.classList.remove('hidden');
+          activeMeme.classList.add('hidden');
+        } else {
+          waitMeme.classList.add('hidden');
+          activeMeme.classList.remove('hidden');
+
+          const imgEl = document.getElementById('mainMemeImage');
+          imgEl.onerror = () => {
+            imgEl.onerror = null;
+            imgEl.src = makeFallbackImage(state.selectedMeme.player, state.selectedMeme.num);
+          };
+          imgEl.src = state.selectedMeme.src;
+          document.getElementById('mainMemeLabel').textContent = state.selectedMeme.label;
+
+          const lockPanel = document.getElementById('stageLockInPanel');
+          const revealPanel = document.getElementById('stageRevealPanel');
+
+          if (state.phase === 'captioning') {
+            lockPanel.classList.remove('hidden');
+            revealPanel.classList.add('hidden');
+
+            const nonHosts = state.joinedPlayers.filter(p => p !== state.roundHost);
+            const lockGrid = document.getElementById('lockInStatusGrid');
+            lockGrid.innerHTML = nonHosts.map(name => {
+              const locked = Boolean(state.submissions[name]);
+              return `
+                <div class="rounded-2xl p-3.5 border flex items-center justify-between ${
+                  locked
+                    ? 'bg-emerald-500/15 border-emerald-400/70 text-emerald-200'
+                    : 'bg-slate-900/70 border-slate-700 text-slate-400'
+                }">
+                  <span class="font-bold">${name}</span>
+                  <span class="text-xs font-extrabold uppercase">${locked ? '🔒 Locked In' : 'Thinking...'}</span>
+                </div>
+              `;
+            }).join('');
+          } else {
+            lockPanel.classList.add('hidden');
+            revealPanel.classList.remove('hidden');
+
+            const isOver = state.phase === 'round_over';
+            document.getElementById('revealPanelTitle').textContent = isOver ? '🎉 The Winning Meme!' : '🤫 Anonymous Submissions';
+            document.getElementById('revealPanelSub').textContent = isOver ? 'Player revealed!' : 'Host is choosing on their phone';
+
+            const listEl = document.getElementById('revealedAnswersList');
+            listEl.innerHTML = state.revealedOptions.map(opt => {
+              const isWinner = isOver && state.winner && state.winner.optionId === opt.id;
+              return `
+                <div class="rounded-2xl p-4 border-2 transition ${
+                  isWinner
+                    ? 'bg-amber-400/20 border-amber-400 text-white gold-glow scale-[1.01]'
+                    : 'bg-slate-900/80 border-slate-700 text-slate-100'
+                }">
+                  <p class="text-base sm:text-lg font-semibold leading-snug">"${opt.text}"</p>
+                  ${isOver ? `<p class="text-xs mt-1.5 font-bold ${isWinner ? 'text-amber-300' : 'text-purple-300'}">— ${opt.playerName} ${isWinner ? '🏆 WINNER!' : ''}</p>` : ''}
+                </div>
+              `;
+            }).join('');
+
+            const winBanner = document.getElementById('winnerBanner');
+            const nextBtn = document.getElementById('nextRoundBtn');
+            if (isOver && state.winner) {
+              winBanner.classList.remove('hidden');
+              document.getElementById('winnerPlayerName').textContent = state.winner.playerName;
+              nextBtn.classList.remove('hidden');
+            } else {
+              winBanner.classList.add('hidden');
+              nextBtn.classList.add('hidden');
+            }
+          }
+        }
+      }
+
+      // 3. Render Demo Simulator Quick Actions
+      renderSimulatorButtons();
+    }
+
+    function renderSimulatorButtons() {
+      const box = document.getElementById('simQuickActions');
+      box.innerHTML = '';
+      if (state.phase === 'picking_meme') {
+        const b = document.createElement('button');
+        b.className = 'px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold';
+        b.textContent = `Simulate Host (${state.roundHost}) Picking Random Meme`;
+        b.onclick = () => {
+          const p = PLAYERS[Math.floor(Math.random() * PLAYERS.length)];
+          const num = Math.floor(Math.random() * 10) + 1;
+          handleHostMessage(null, { type: 'PICK_MEME', from: state.roundHost, folderPlayer: p, num });
+        };
+        box.appendChild(b);
+      } else if (state.phase === 'captioning') {
+        const b = document.createElement('button');
+        b.className = 'px-3 py-1.5 rounded-xl bg-emerald-500 text-slate-950 font-bold';
+        b.textContent = 'Simulate All Players Locking In';
+        b.onclick = () => {
+          const allThemes = Object.keys(CAPTION_BANK);
+          const memePlayer = state.selectedMeme ? state.selectedMeme.player : null;
+          state.joinedPlayers.filter(p => p !== state.roundHost).forEach(p => {
+            if (!state.submissions[p]) {
+              const validThemes = allThemes.filter(t => getCaptionsForTheme(t, memePlayer).length > 0);
+              const t = validThemes[Math.floor(Math.random() * validThemes.length)];
+              const pool = getCaptionsForTheme(t, memePlayer);
+              const cap = pool[Math.floor(Math.random() * pool.length)];
+              handleHostMessage(null, { type: 'LOCK_CAPTION', from: p, caption: cap });
+            }
+          });
+        };
+        box.appendChild(b);
+      } else if (state.phase === 'revealed') {
+        const b = document.createElement('button');
+        b.className = 'px-3 py-1.5 rounded-xl bg-fuchsia-500 text-white font-bold';
+        b.textContent = `Simulate Host (${state.roundHost}) Picking Winner`;
+        b.onclick = () => {
+          if (state.revealedOptions.length === 0) return;
+          const pick = state.revealedOptions[Math.floor(Math.random() * state.revealedOptions.length)];
+          handleHostMessage(null, { type: 'JUDGE_WINNER', from: state.roundHost, optionId: pick.id });
+        };
+        box.appendChild(b);
+      }
+    }
+
+    // =========================================================================
+    // PLAYER PHONE CONTROLLER LOGIC
+    // =========================================================================
+    function initPlayer(code) {
+      roomCode = code.toUpperCase();
+      try {
+        peer = new Peer();
+
+        peer.on('open', () => {
+          hostConn = peer.connect(`yoxalls2026-${roomCode}`, { reliable: true });
+          hostConn.on('open', () => {
+            document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+            document.getElementById('playerConnText').textContent = `Connected to ${roomCode}`;
+            if (myName) hostConn.send({ type: 'CLAIM_PLAYER', name: myName });
+          });
+          hostConn.on('data', (msg) => {
+            if (msg.type === 'STATE') {
+              const prevRound = playerStateSnapshot ? playerStateSnapshot.round : 0;
+              playerStateSnapshot = msg.payload;
+              if (playerStateSnapshot.round !== prevRound) {
+                mySelectedCaption = null;
+                myLockedIn = false;
+              }
+              renderPlayer();
+            }
+          });
+          hostConn.on('close', () => {
+            document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-rose-500';
+            document.getElementById('playerConnText').textContent = 'Disconnected from host';
+          });
+        });
+
+        peer.on('error', (err) => {
+          document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-rose-500';
+          document.getElementById('playerConnText').textContent = `Network note: ${err.type}`;
+        });
+      } catch (err) {
+        console.warn('PeerJS WebSockets blocked in this preview environment:', err);
+        document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-amber-400';
+        document.getElementById('playerConnText').textContent = 'Offline in preview (works live on GitHub Pages)';
+      }
+
+      // Theme Picker & Lock In Button
+      renderThemeButtons();
+      document.getElementById('backToFoldersBtn').onclick = () => {
+        document.getElementById('memeSelectView').classList.add('hidden');
+        document.getElementById('folderSelectView').classList.remove('hidden');
+      };
+      document.getElementById('backToThemesBtn').onclick = () => {
+        document.getElementById('phraseSelectSection').classList.add('hidden');
+        document.getElementById('themeSelectSection').classList.remove('hidden');
+      };
+      document.getElementById('lockInBtn').onclick = () => {
+        if (!mySelectedCaption || !hostConn) return;
+        myLockedIn = true;
+        hostConn.send({ type: 'LOCK_CAPTION', from: myName, caption: mySelectedCaption });
+        renderPlayer();
+      };
+
+      renderPlayer();
+    }
+
+    function renderThemeButtons() {
+      const grid = document.getElementById('themeButtonsGrid');
+      grid.innerHTML = CAPTION_THEMES.map(t => `
+        <button data-theme="${t.id}" class="theme-btn rounded-2xl p-3 bg-slate-800 hover:bg-purple-700/60 border border-slate-600 text-left transition active:scale-95">
+          <div class="text-xl">${t.emoji}</div>
+          <div class="text-xs font-bold capitalize mt-1 text-slate-100">${t.label}</div>
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.onclick = () => {
+          const themeId = btn.dataset.theme;
+          const theme = CAPTION_THEMES.find(x => x.id === themeId);
+          document.getElementById('activeThemeTitle').textContent = `${theme.emoji} ${theme.label}`;
+          document.getElementById('themeSelectSection').classList.add('hidden');
+          document.getElementById('phraseSelectSection').classList.remove('hidden');
+
+          const list = document.getElementById('phrasesList');
+          const memePlayer = playerStateSnapshot && playerStateSnapshot.selectedMeme
+            ? playerStateSnapshot.selectedMeme.player
+            : null;
+          const phrases = getCaptionsForTheme(themeId, memePlayer);
+
+          if (phrases.length === 0) {
+            const msg = (themeId === 'person_rude' && memePlayer === 'Darcy')
+              ? "No rude captions for Darcy — she's too young! Pick another theme."
+              : (themeId === 'family_specific')
+                ? 'No family specific captions added yet — pick another theme!'
+                : 'No captions available for this theme yet.';
+            list.innerHTML = `<div class="rounded-xl p-4 bg-slate-900/70 border border-slate-700 text-xs text-slate-300 text-center">${msg}</div>`;
+            return;
+          }
+
+          list.innerHTML = phrases.map((phrase, i) => `
+            <button data-idx="${i}" class="phrase-btn w-full text-left rounded-xl p-3 border text-sm font-medium transition ${
+              mySelectedCaption === phrase
+                ? 'bg-amber-400/20 border-amber-400 text-amber-100'
+                : 'bg-slate-800/90 border-slate-700 text-slate-200 hover:border-purple-400'
+            }">${phrase}</button>
+          `).join('');
+
+          list.querySelectorAll('.phrase-btn').forEach(pb => {
+            pb.onclick = () => {
+              mySelectedCaption = phrases[Number(pb.dataset.idx)];
+              document.getElementById('lockInBtn').disabled = false;
+              list.querySelectorAll('.phrase-btn').forEach(x => {
+                x.className = 'phrase-btn w-full text-left rounded-xl p-3 border text-sm font-medium transition bg-slate-800/90 border-slate-700 text-slate-200 hover:border-purple-400';
+              });
+              pb.className = 'phrase-btn w-full text-left rounded-xl p-3 border text-sm font-medium transition bg-amber-400/20 border-amber-400 text-amber-100';
+            };
+          });
+        };
+      });
+    }
+
+    function renderFolderPicker() {
+      const grid = document.getElementById('folderButtonsGrid');
+      grid.innerHTML = PLAYERS.map(name => `
+        <button data-folder="${name}" class="folder-btn rounded-2xl p-4 bg-slate-800 hover:bg-purple-700/70 border border-slate-600 flex flex-col items-center gap-1 active:scale-95 transition">
+          <span class="text-3xl">📁</span>
+          <span class="font-bold text-white">${name}</span>
+          <span class="text-[10px] text-slate-400">10 memes</span>
+        </button>
+      `).join('');
+
+      grid.querySelectorAll('.folder-btn').forEach(btn => {
+        btn.onclick = () => openMemeFolder(btn.dataset.folder);
+      });
+    }
+
+    function openMemeFolder(folderPlayer) {
+      document.getElementById('selectedFolderTitle').textContent = folderPlayer;
+      document.getElementById('folderSelectView').classList.add('hidden');
+      document.getElementById('memeSelectView').classList.remove('hidden');
+
+      const thumbGrid = document.getElementById('memeThumbGrid');
+      thumbGrid.innerHTML = '';
+      for (let num = 1; num <= 10; num++) {
+        const src = getMemeFilename(folderPlayer, num);
+        const btn = document.createElement('button');
+        btn.className = 'rounded-2xl overflow-hidden bg-slate-900 border-2 border-slate-700 hover:border-amber-400 active:scale-95 transition p-1';
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = `${folderPlayer} meme ${num}`;
+        img.className = 'w-full h-28 object-cover rounded-xl';
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = makeFallbackImage(folderPlayer, num);
+        };
+        const cap = document.createElement('div');
+        cap.className = 'text-[10px] font-bold text-slate-300 py-1';
+        cap.textContent = `${folderPlayer.toLowerCase()}meme${num}.jpg`;
+        btn.appendChild(img);
+        btn.appendChild(cap);
+        btn.onclick = () => {
+          if (hostConn) {
+            hostConn.send({ type: 'PICK_MEME', from: myName, folderPlayer, num });
+          }
+        };
+        thumbGrid.appendChild(btn);
+      }
+    }
+
+    function hideAllPlayerScreens() {
+      [
+        'playerJoinScreen',
+        'playerLobbyWait',
+        'playerHostPickScreen',
+        'playerHostJudgeScreen',
+        'playerWaitingForHost',
+        'playerCaptionScreen',
+        'playerLockedScreen',
+        'playerRoundOverScreen'
+      ].forEach(id => document.getElementById(id).classList.add('hidden'));
+    }
+
+    function renderPlayer() {
+      hideAllPlayerScreens();
+      const s = playerStateSnapshot;
+
+      if (!myName) {
+        document.getElementById('playerJoinScreen').classList.remove('hidden');
+        const taken = s ? s.joinedPlayers : [];
+        const wrap = document.getElementById('playerNameButtons');
+        wrap.innerHTML = PLAYERS.map(name => {
+          const isTaken = taken.includes(name);
+          return `
+            <button data-name="${name}" ${isTaken ? 'disabled' : ''} class="join-name-btn rounded-2xl p-4 font-bold text-base border-2 transition ${
+              isTaken
+                ? 'bg-slate-900/50 border-slate-800 text-slate-500 cursor-not-allowed'
+                : 'bg-slate-800 hover:bg-purple-600 border-purple-400/50 text-white active:scale-95'
+            }">
+              ${name} ${isTaken ? '<div class="text-[10px] font-normal">Already joined</div>' : ''}
+            </button>
+          `;
+        }).join('');
+        wrap.querySelectorAll('.join-name-btn').forEach(btn => {
+          btn.onclick = () => {
+            myName = btn.dataset.name;
+            const badge = document.getElementById('playerIdentityBadge');
+            badge.textContent = myName;
+            badge.classList.remove('hidden');
+            document.getElementById('joinedNameText').textContent = myName;
+            if (hostConn && hostConn.open) {
+              hostConn.send({ type: 'CLAIM_PLAYER', name: myName });
+            }
+            renderPlayer();
+          };
+        });
+        return;
+      }
+
+      if (!s || s.phase === 'lobby') {
+        document.getElementById('playerLobbyWait').classList.remove('hidden');
+        return;
+      }
+
+      const isRoundHost = s.roundHost === myName;
+
+      if (s.phase === 'round_over') {
+        document.getElementById('playerRoundOverScreen').classList.remove('hidden');
+        const didIWin = s.winner && s.winner.playerName === myName;
+        document.getElementById('phoneRoundResultIcon').textContent = didIWin ? '🏆' : '🎉';
+        document.getElementById('phoneRoundResultTitle').textContent = didIWin ? 'You Won This Round!' : `${s.winner?.playerName || 'Someone'} Won!`;
+        document.getElementById('phoneRoundResultMsg').textContent = s.winner ? `"${s.winner.text}"` : '';
+        return;
+      }
+
+      if (isRoundHost) {
+        if (s.phase === 'picking_meme') {
+          document.getElementById('playerHostPickScreen').classList.remove('hidden');
+          document.getElementById('folderSelectView').classList.remove('hidden');
+          document.getElementById('memeSelectView').classList.add('hidden');
+          renderFolderPicker();
+        } else {
+          document.getElementById('playerHostJudgeScreen').classList.remove('hidden');
+          const preview = document.getElementById('hostPhoneMemePreview');
+          preview.onerror = () => {
+            preview.onerror = null;
+            preview.src = makeFallbackImage(s.selectedMeme.player, s.selectedMeme.num);
+          };
+          preview.src = s.selectedMeme.src;
+
+          const choicesWrap = document.getElementById('hostJudgeChoicesWrap');
+          const statusText = document.getElementById('hostJudgeStatusText');
+          if (s.phase === 'captioning') {
+            statusText.textContent = 'Waiting for everyone to lock in their answers...';
+            choicesWrap.classList.add('hidden');
+          } else if (s.phase === 'revealed') {
+            statusText.textContent = 'Answers are revealed! Pick the funniest one below:';
+            choicesWrap.classList.remove('hidden');
+            const list = document.getElementById('hostJudgeChoicesList');
+            list.innerHTML = s.revealedOptions.map(opt => `
+              <button data-opt="${opt.id}" class="judge-btn w-full text-left rounded-2xl p-4 bg-slate-800 hover:bg-amber-400/20 border-2 border-purple-400/40 hover:border-amber-400 text-white font-semibold text-base active:scale-95 transition">
+                "${opt.text}"
+              </button>
+            `).join('');
+            list.querySelectorAll('.judge-btn').forEach(btn => {
+              btn.onclick = () => {
+                hostConn.send({ type: 'JUDGE_WINNER', from: myName, optionId: btn.dataset.opt });
+              };
+            });
+          }
+        }
+      } else {
+        if (s.phase === 'picking_meme') {
+          document.getElementById('playerWaitingForHost').classList.remove('hidden');
+          document.getElementById('playerSeeHostName').textContent = s.roundHost || 'Host';
+        } else if (myLockedIn || (s.lockedPlayers && s.lockedPlayers.includes(myName)) || s.phase === 'revealed') {
+          document.getElementById('playerLockedScreen').classList.remove('hidden');
+          document.getElementById('myLockedCaptionText').textContent = mySelectedCaption || 'Locked in!';
+        } else {
+          document.getElementById('playerCaptionScreen').classList.remove('hidden');
+          const img = document.getElementById('playerMemeDisplay');
+          img.onerror = () => {
+            img.onerror = null;
+            img.src = makeFallbackImage(s.selectedMeme.player, s.selectedMeme.num);
+          };
+          img.src = s.selectedMeme.src;
+          document.getElementById('lockInBtn').disabled = !mySelectedCaption;
+        }
+      }
+    }
+  </script>
+</body>
+</html>
