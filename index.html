@@ -1670,9 +1670,14 @@
                 myWantUnderdog = false;
                 myWantSteal = false;
                 activeHostFolder = null;
+                resetCaptionPickerToThemes();
               }
               if (playerStateSnapshot.phase !== prevPhase && playerStateSnapshot.phase === 'picking_meme') {
                 activeHostFolder = null;
+                resetCaptionPickerToThemes();
+              }
+              if (playerStateSnapshot.phase !== prevPhase && playerStateSnapshot.phase === 'captioning') {
+                resetCaptionPickerToThemes();
               }
               renderPlayer();
             }
@@ -1771,8 +1776,7 @@
         renderPlayer();
       };
       document.getElementById('backToThemesBtn').onclick = () => {
-        document.getElementById('phraseSelectSection').classList.add('hidden');
-        document.getElementById('themeSelectSection').classList.remove('hidden');
+        resetCaptionPickerToThemes();
       };
       document.getElementById('lockInBtn').onclick = () => {
         if (!mySelectedCaption || !hostConn || !hostConn.open) return;
@@ -1788,6 +1792,17 @@
       };
 
       renderPlayer();
+    }
+
+    function resetCaptionPickerToThemes() {
+      const phraseSec = document.getElementById('phraseSelectSection');
+      const themeSec = document.getElementById('themeSelectSection');
+      const phrasesList = document.getElementById('phrasesList');
+      if (phraseSec) phraseSec.classList.add('hidden');
+      if (themeSec) themeSec.classList.remove('hidden');
+      if (phrasesList) phrasesList.innerHTML = '';
+      const lockBtn = document.getElementById('lockInBtn');
+      if (lockBtn) lockBtn.disabled = true;
     }
 
     function renderThemeButtons() {
