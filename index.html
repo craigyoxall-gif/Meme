@@ -219,14 +219,14 @@
       </section>
 
       <section id="phoneMemePickerView" class="glass-card p-5 hidden space-y-3">
-        <div class="flex items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 id="memePickerTitle" class="text-xl font-black text-amber-300">Pick 1 of 10 meme images</h2>
-            <p id="memePickerSubtitle" class="text-xs text-slate-300">This meme will appear on the laptop screen for everyone.</p>
+            <h2 id="memePickerTitle" class="text-xl font-black text-amber-300">Choose 1 of 10 memes</h2>
+            <p id="memePickerSubtitle" class="text-xs text-slate-300">Tap a meme from the list below to send it to the laptop screen.</p>
           </div>
           <button type="button" onclick="backToTargetFolders()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-xs font-semibold">← Folders</button>
         </div>
-        <div id="phoneMemePickerGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+        <div id="phoneMemePickerGrid" class="space-y-2"></div>
       </section>
 
       <section id="phoneCaptionView" class="glass-card p-5 hidden space-y-3">
@@ -469,7 +469,9 @@
     let selectedThemeId = null;
     let selectedCaption = null;
     let targetLockedUntil = 0;
+    let memeLockedUntil = 0;
     let lastFolderTapAt = 0;
+    let lastMemeTapAt = 0;
     let timerSeconds = 0;
     let timerInterval = null;
 
@@ -544,10 +546,11 @@
         const now = Date.now();
         const incoming = msg.state;
         if (role === 'phone') {
-          const keepLocalTarget = now < targetLockedUntil && state.targetPersonId && incoming.phase === 'picking_meme';
+          const keepLocalMemeStep = (now < targetLockedUntil || now < memeLockedUntil) && state.targetPersonId && !state.memeIndex;
           state = Object.assign(defaultState(), incoming);
-          if (keepLocalTarget) {
+          if (keepLocalMemeStep) {
             state.phase = 'picking_meme';
+            state.memeIndex = null;
           } else if (state.phase === 'lobby' || state.phase === 'picking_target' || state.phase === 'picking_meme') {
             selectedThemeId = null;
             selectedCaption = null;
@@ -783,7 +786,8 @@
       if (!targetId) return;
       if (state.round > 0 && targetId === state.hostPlayerId) return;
       if (el) el.classList.add('folder-picked');
-      targetLockedUntil = Date.now() + 3000;
+      targetLockedUntil = Date.now() + 4000;
+      memeLockedUntil = Date.now() + 4000;
       state.targetPersonId = targetId;
       state.memeIndex = null;
       state.phase = 'picking_meme';
@@ -796,6 +800,7 @@
 
     function backToTargetFolders() {
       state.memeIndex = null;
+      state.targetPersonId = null;
       state.phase = 'picking_target';
       saveState();
       sendSyncMessage({ type: 'STATE_SYNC', state });
@@ -805,6 +810,8 @@
     function pickMemeImage(memeIndex) {
       const idx = Number(memeIndex);
       if (!idx || idx < 1 || idx > 10) return;
+      targetLockedUntil = 0;
+      memeLockedUntil = 0;
       state.memeIndex = idx;
       state.phase = 'picking_captions';
       selectedThemeId = null;
@@ -1012,7 +1019,7 @@
         if (isRoundHost) {
           folderView.classList.remove('hidden');
           document.getElementById('folderPickerTitle').textContent = 'You\'re Round Host — pick who the meme is about';
-          document.getElementById('folderPickerSubtitle').textContent = 'Choose a player folder (or Whole Family) to pick 1 of 10 memes.';
+          document.getElementById('folderPickerSubtitle').textContent = 'Choose a player folder (or Whole Family) to list their 10 memes.';
           document.getElementById('roundHostPill').textContent = 'Round Host';
 
           const picker = document.getElementById('phoneFolderPicker');
@@ -1045,26 +1052,34 @@
         return;
       }
 
-      if (state.phase === 'picking_meme') {
+      if (state.phase === 'picking_meme' || (isRoundHost && state.targetPersonId && !state.memeIndex)) {
         if (isRoundHost) {
           memePickerView.classList.remove('hidden');
-          const targetName = FAMILY.find(p => p.id === state.targetPersonId)?.name || 'Whole Family';
-          document.getElementById('memePickerTitle').textContent = `Pick 1 of 10 ${targetName} memes`;
-          document.getElementById('memePickerSubtitle').textContent = 'Tap a meme image to put it on the laptop screen.';
+          const targetKey = state.targetPersonId || 'family';
+          const targetName = FAMILY.find(p => p.id === targetKey)?.name || 'Whole Family';
+          document.getElementById('memePickerTitle').textContent = `${targetName} — Memes 1 to 10`;
+          document.getElementById('memePickerSubtitle').textContent = 'Tap the meme you want to show on the laptop screen.';
           document.getElementById('phoneMemePickerGrid').innerHTML = Array.from({ length: 10 }, (_, idx) => {
             const num = idx + 1;
-            const src = `memes/${state.targetPersonId || 'family'}/${num}.jpg`;
+            const src = `memes/${targetKey}/${num}.jpg`;
             return `
-              <button type="button" onclick="pickMemeImage(${num})" class="p-2 rounded-xl bg-slate-950/85 border border-white/15 hover:border-amber-400 active:border-emerald-400 flex flex-col items-center gap-1.5 transition">
-                <img src="${src}" alt="Meme ${num}" class="w-full h-20 object-cover rounded-lg bg-slate-900" onerror="this.style.display='none'" />
-                <span class="text-xs font-extrabold text-amber-300">Meme #${num}</span>
+              <button type="button" data-meme-index="${num}" class="w-full p-3 rounded-xl bg-slate-950/85 border border-white/15 hover:border-amber-400 active:border-emerald-400 active:bg-emerald-500/15 flex items-center justify-between gap-3 transition text-left">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-8 h-8 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-300 font-black text-sm flex items-center justify-center shrink-0">${num}</span>
+                  <img src="${src}" alt="Meme ${num}" class="w-14 h-12 object-cover rounded-lg bg-slate-900 shrink-0" onerror="this.style.display='none'" />
+                  <div class="min-w-0">
+                    <div class="text-sm font-extrabold text-white truncate">${targetName} Meme #${num}</div>
+                    <div class="text-[11px] text-slate-400 truncate">Tap to select for this round</div>
+                  </div>
+                </div>
+                <span class="text-xs font-bold text-emerald-300 shrink-0">Select →</span>
               </button>
             `;
           }).join('');
         } else {
           waitingView.classList.remove('hidden');
-          document.getElementById('phoneWaitingTitle').textContent = `${hostName} is choosing the meme…`;
-          document.getElementById('phoneWaitingSubtitle').textContent = 'Get ready to pick a theme and caption as soon as it drops.';
+          document.getElementById('phoneWaitingTitle').textContent = `${hostName} is choosing from 10 memes…`;
+          document.getElementById('phoneWaitingSubtitle').textContent = 'Get ready to pick a theme and caption as soon as they lock it in.';
         }
         return;
       }
@@ -1141,6 +1156,19 @@
       };
       picker.addEventListener('pointerup', handlePickerTap);
       picker.addEventListener('click', handlePickerTap);
+
+      const memeGrid = document.getElementById('phoneMemePickerGrid');
+      const handleMemeTap = (ev) => {
+        const btn = ev.target.closest('button[data-meme-index]');
+        if (!btn || btn.disabled) return;
+        const now = Date.now();
+        if (now - lastMemeTapAt < 250) return;
+        lastMemeTapAt = now;
+        ev.preventDefault();
+        pickMemeImage(btn.dataset.memeIndex);
+      };
+      memeGrid.addEventListener('pointerup', handleMemeTap);
+      memeGrid.addEventListener('click', handleMemeTap);
 
       const colors = ['#ef4444', '#22c55e', '#f59e0b', '#38bdf8', '#f472b6'];
       const lightsEl = document.getElementById('festiveLights');
