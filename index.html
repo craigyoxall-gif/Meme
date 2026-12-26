@@ -186,6 +186,11 @@
         <div id="phoneRosterGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
       </section>
 
+      <section id="phoneWaitingView" class="glass-card p-6 hidden text-center space-y-2">
+        <div id="phoneWaitingTitle" class="text-xl font-black text-amber-300">You're signed in!</div>
+        <p id="phoneWaitingSubtitle" class="text-sm text-slate-300">Waiting for the laptop host to click Start Round…</p>
+      </section>
+
       <section id="phoneFolderView" class="glass-card p-5 hidden space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -395,11 +400,14 @@
         const now = Date.now();
         const incoming = msg.state;
         if (role === 'phone') {
-          if (now < targetLockedUntil && state.targetPersonId) {
-            incoming.targetPersonId = state.targetPersonId;
-            incoming.phase = 'picking_captions';
-          }
+          const keepLocalTarget = now < targetLockedUntil && state.targetPersonId && incoming.phase === 'picking_captions';
           state = Object.assign(defaultState(), incoming);
+          if (keepLocalTarget) {
+            state.phase = 'picking_captions';
+          } else if (state.phase === 'lobby' || state.phase === 'picking_target') {
+            activeFolderId = null;
+            selectedCaption = null;
+          }
         } else {
           state.round = incoming.round ?? state.round;
           state.phase = incoming.phase ?? state.phase;
@@ -654,6 +662,15 @@
       renderHost();
     }
 
+    function handleLobbyTileClick(playerId) {
+      if (testMode) {
+        state.signedIn[playerId] = !state.signedIn[playerId];
+        saveState();
+        broadcastState();
+        renderAll();
+      }
+    }
+
     function renderHost() {
       const roster = document.getElementById('lobbyRoster');
       if (roster.children.length !== FAMILY.length) {
@@ -722,24 +739,16 @@
       }
     }
 
-    function handleLobbyTileClick(playerId) {
-      if (testMode) {
-        state.signedIn[playerId] = !state.signedIn[playerId];
-        saveState();
-        broadcastState();
-        renderAll();
-      }
-    }
-
     function renderPhone() {
       const badge = document.getElementById('phoneIdentityBadge');
       const switchBtn = document.getElementById('switchIdentityBtn');
       const joinView = document.getElementById('phoneJoinView');
+      const waitingView = document.getElementById('phoneWaitingView');
       const folderView = document.getElementById('phoneFolderView');
       const captionView = document.getElementById('phoneCaptionView');
       const judgingView = document.getElementById('phoneJudgingView');
 
-      [joinView, folderView, captionView, judgingView].forEach(el => el.classList.add('hidden'));
+      [joinView, waitingView, folderView, captionView, judgingView].forEach(el => el.classList.add('hidden'));
 
       const me = myPlayerId ? FAMILY.find(p => p.id === myPlayerId) : null;
       if (!me) {
@@ -758,56 +767,81 @@
       badge.textContent = `Signed in as ${me.name}`;
       switchBtn.classList.remove('hidden');
 
-      if (state.phase === 'judging' && state.round > 0 && state.hostPlayerId === me.id) {
-        judgingView.classList.remove('hidden');
-        const subs = Object.values(state.submissions || {});
-        document.getElementById('phoneJudgingList').innerHTML = subs.length
-          ? subs.map(s => `
-              <button type="button" onclick="awardWinner('${s.playerId}')" class="w-full text-left p-3.5 rounded-xl bg-slate-950/80 border border-white/15 hover:border-amber-400 font-medium text-sm">
-                "${s.caption}"
-              </button>
-            `).join('')
-          : '<div class="text-sm text-slate-400">No captions submitted yet.</div>';
-        return;
-      }
-
-      if (activeFolderId && Date.now() < folderLockedUntil) {
-        renderCaptionView(me);
-        return;
-      }
-
-      if (state.phase === 'picking_captions' && state.targetPersonId) {
-        renderCaptionView(me);
-        return;
-      }
-
-      folderView.classList.remove('hidden');
       const isRoundHost = state.round > 0 && state.hostPlayerId === me.id;
       const hostName = FAMILY.find(p => p.id === state.hostPlayerId)?.name || 'Host';
-      document.getElementById('roundHostPill').textContent = isRoundHost ? 'You are Round Host' : (state.round > 0 ? `Host: ${hostName}` : 'Lobby Preview');
 
-      const picker = document.getElementById('phoneFolderPicker');
-      const folderItems = [
-        ...FAMILY.map(p => ({
-          key: p.id,
-          label: `${p.name} Folder`,
-          disabled: isRoundHost && p.id === me.id,
-          actionAttr: isRoundHost ? `data-target-id="${p.id}"` : `data-folder-key="${p.id}"`
-        })),
-        {
-          key: 'family',
-          label: 'Whole Family',
-          disabled: false,
-          actionAttr: isRoundHost ? `data-target-id="family"` : `data-folder-key="family"`
+      if (state.round === 0 || state.phase === 'lobby') {
+        waitingView.classList.remove('hidden');
+        document.getElementById('phoneWaitingTitle').textContent = `Signed in as ${me.name}`;
+        document.getElementById('phoneWaitingSubtitle').textContent = 'Waiting for the laptop to click Start Round…';
+        return;
+      }
+
+      if (state.phase === 'judging') {
+        if (isRoundHost) {
+          judgingView.classList.remove('hidden');
+          const subs = Object.values(state.submissions || {});
+          document.getElementById('phoneJudgingList').innerHTML = subs.length
+            ? subs.map(s => `
+                <button type="button" onclick="awardWinner('${s.playerId}')" class="w-full text-left p-3.5 rounded-xl bg-slate-950/80 border border-white/15 hover:border-amber-400 font-medium text-sm">
+                  "${s.caption}"
+                </button>
+              `).join('')
+            : '<div class="text-sm text-slate-400">No captions submitted yet.</div>';
+        } else {
+          waitingView.classList.remove('hidden');
+          document.getElementById('phoneWaitingTitle').textContent = `${hostName} is judging…`;
+          document.getElementById('phoneWaitingSubtitle').textContent = 'Watch the laptop screen for the winning meme!';
         }
-      ];
+        return;
+      }
 
-      picker.innerHTML = folderItems.map(item => `
-        <button type="button" ${item.actionAttr} ${item.disabled ? 'disabled' : ''} class="p-4 rounded-2xl bg-slate-950/80 border border-white/15 disabled:opacity-35 disabled:cursor-not-allowed active:bg-emerald-500/20 font-bold text-sm text-center transition">
-          ${item.label}
-          ${item.disabled ? '<div class="text-[11px] text-rose-300 mt-1">Can\'t pick yourself</div>' : ''}
-        </button>
-      `).join('');
+      if (state.phase === 'picking_target') {
+        if (isRoundHost) {
+          folderView.classList.remove('hidden');
+          document.getElementById('folderPickerTitle').textContent = 'You\'re Round Host — pick who the meme is about';
+          document.getElementById('folderPickerSubtitle').textContent = 'Choose a player folder (or Whole Family) to start captions.';
+          document.getElementById('roundHostPill').textContent = 'Round Host';
+
+          const picker = document.getElementById('phoneFolderPicker');
+          const folderItems = [
+            ...FAMILY.map(p => ({
+              key: p.id,
+              label: `${p.name} Folder`,
+              disabled: p.id === me.id,
+              actionAttr: `data-target-id="${p.id}"`
+            })),
+            {
+              key: 'family',
+              label: 'Whole Family',
+              disabled: false,
+              actionAttr: `data-target-id="family"`
+            }
+          ];
+
+          picker.innerHTML = folderItems.map(item => `
+            <button type="button" ${item.actionAttr} ${item.disabled ? 'disabled' : ''} class="p-4 rounded-2xl bg-slate-950/80 border border-white/15 disabled:opacity-35 disabled:cursor-not-allowed active:bg-emerald-500/20 font-bold text-sm text-center transition">
+              ${item.label}
+              ${item.disabled ? '<div class="text-[11px] text-rose-300 mt-1">Can\'t pick yourself</div>' : ''}
+            </button>
+          `).join('');
+        } else {
+          waitingView.classList.remove('hidden');
+          document.getElementById('phoneWaitingTitle').textContent = `${hostName} is Round Host`;
+          document.getElementById('phoneWaitingSubtitle').textContent = 'Waiting for them to pick who the meme is about…';
+        }
+        return;
+      }
+
+      if (isRoundHost) {
+        waitingView.classList.remove('hidden');
+        const targetName = FAMILY.find(p => p.id === state.targetPersonId)?.name || 'Whole Family';
+        document.getElementById('phoneWaitingTitle').textContent = `Hosting Round ${state.round}`;
+        document.getElementById('phoneWaitingSubtitle').textContent = `Players are picking captions for ${targetName}. Tap Judge / Reveal on the laptop when ready.`;
+        return;
+      }
+
+      renderCaptionView(me);
     }
 
     function renderCaptionView(me) {
