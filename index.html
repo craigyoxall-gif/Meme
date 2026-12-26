@@ -313,6 +313,7 @@
 
     let activeFolderKey = null;
     let selectedCaptionText = null;
+    let folderLockedUntil = 0;
 
     const CHANNEL_NAME = 'yoxalls_2026_sync';
     const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel(CHANNEL_NAME) : null;
@@ -478,8 +479,16 @@
         broadcastState();
         renderAll();
       } else if (msg.type === 'STATE_SYNC' && msg.state) {
+        const prevTarget = state.targetPersonId;
+        const prevRound = state.round;
         state = { ...defaultState(), ...msg.state, submissions: msg.state.submissions || {}, roomCode };
         saveState();
+        // Only clear the user's open folder if the round or target person actually changed
+        // and we are not right in the middle of tapping a folder.
+        if ((state.round !== prevRound || state.targetPersonId !== prevTarget) && Date.now() > folderLockedUntil) {
+          activeFolderKey = null;
+          selectedCaptionText = null;
+        }
         renderAll();
       } else if (msg.type === 'ROOM_RESET') {
         myPlayerId = null;
@@ -774,7 +783,7 @@
         folderPicker.innerHTML = folders.map(f => {
           const isOpen = activeFolderKey === f.key;
           return `
-            <button type="button" onclick="openMemeFolder('${f.key}')" class="w-full text-left px-4 py-3 rounded-2xl ${isOpen ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white'} border font-bold text-sm cursor-pointer">
+            <button type="button" data-folder-key="${f.key}" class="w-full text-left px-4 py-3 rounded-2xl ${isOpen ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white'} border font-bold text-sm cursor-pointer">
               📁 ${f.label}
             </button>
           `;
@@ -808,6 +817,7 @@
     function openMemeFolder(folderKey) {
       activeFolderKey = folderKey;
       selectedCaptionText = null;
+      folderLockedUntil = Date.now() + 2500;
       renderPhone();
     }
 
@@ -913,6 +923,17 @@
 
     if (syncChannel) {
       syncChannel.onmessage = (ev) => handleIncomingMessage(ev.data);
+    }
+
+    // Delegated click/pointer handler for phone meme folders so taps never get swallowed
+    const phoneFolderPickerEl = document.getElementById('phoneFolderPicker');
+    if (phoneFolderPickerEl) {
+      phoneFolderPickerEl.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('[data-folder-key]');
+        if (!btn) return;
+        ev.preventDefault();
+        openMemeFolder(btn.dataset.folderKey);
+      });
     }
 
     timerInterval = setInterval(() => {
