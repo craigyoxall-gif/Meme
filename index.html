@@ -181,6 +181,24 @@
         </div>
 
         <div id="phoneFolderPicker" class="space-y-2"></div>
+        <div id="phoneCaptionPicker" class="hidden space-y-3 rounded-2xl p-4 bg-slate-950/85 border border-amber-400/35">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div id="captionPickerTitle" class="text-sm font-black text-amber-300">Choose a caption</div>
+              <div id="captionPickerMeta" class="text-xs text-slate-400">Tap a caption to submit for this round</div>
+            </div>
+            <button type="button" onclick="closeCaptionPicker()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 cursor-pointer">Back</button>
+          </div>
+          <div id="captionOptionsList" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input id="underdogToggle" type="checkbox" class="rounded border-slate-600 bg-slate-900 text-emerald-400" />
+              <span>⚡ 2x Underdog Double-Down</span>
+            </label>
+            <button type="button" id="submitCaptionBtn" onclick="submitSelectedCaption()" disabled class="px-4 py-2 rounded-xl bg-emerald-500 disabled:bg-slate-700 disabled:text-slate-400 hover:bg-emerald-400 text-slate-950 font-black text-xs cursor-pointer">Lock In Caption</button>
+          </div>
+        </div>
+        <div id="phoneSubmissionBanner" class="hidden rounded-2xl p-3 bg-emerald-950/60 border border-emerald-500/40 text-xs text-emerald-200"></div>
       </div>
     </section>
   </div>
@@ -194,6 +212,107 @@
       { id: 'rose', name: 'Rose', initials: 'RO' },
       { id: 'steve', name: 'Steve', initials: 'ST' }
     ];
+
+    const CAPTIONS_BY_PERSON = {
+      craig: {
+        fun: [
+          'Craig, IT genius, defeated by the TV remote',
+          'Craig asking "have you tried turning it off and on again?" to a crying child',
+          'When the Wi-Fi drops and five heads slowly turn to Craig',
+          'Craig saying "it\'s a two minute job" and vanishing until Easter',
+          'Craig explaining the new router to people who only asked for the password'
+        ],
+        rude: [
+          'Craig calling it his "joystick" and being asked to leave the room',
+          'Craig spending 40 minutes on the toilet "checking emails"',
+          'Craig walking round in his pants as if they\'re formal wear',
+          'Craig\'s dad dancing, which should carry an 18 certificate'
+        ]
+      },
+      vickie: {
+        fun: [
+          'Vickie saying "you look peaceful" to Craig while he naps on the sofa',
+          'When Vickie uses her calm work voice and everyone knows they\'re in trouble',
+          'Vickie taking a work call in her soft voice seconds after screaming up the stairs',
+          'Vickie choosing the music for your funeral because you left a wet towel on the bed'
+        ],
+        rude: [
+          'Vickie coming home from work and announcing she needs gin, a bra off and silence',
+          'Vickie using her soothing funeral voice to tell Craig he\'s being a knob',
+          'Vickie on her third prosecco ranking the family by who annoys her most',
+          'Vickie buying sexy underwear and then wearing the big comfy knickers anyway'
+        ]
+      },
+      olivia: {
+        fun: [
+          'Olivia saying "who cut your hair?" knowing full well it was her',
+          'Olivia offering a "tiny trim" and you leaving with a completely new identity',
+          'Olivia charging the family "mates rates" which is somehow full price',
+          'Olivia, 21, fully grown adult, shouting "MUM, she started it"'
+        ],
+        rude: [
+          'Olivia doing a full head of highlights with the hangover from hell',
+          'Olivia saying "I\'m only having one" at the start of a three-day event',
+          'Olivia crawling in at 4am with one shoe and half a kebab',
+          'Olivia after one WKD too many, offering the dog a perm'
+        ]
+      },
+      darcy: {
+        fun: [
+          'Darcy analysing the media representation of Grampy\'s war stories',
+          'Darcy explaining that Nanna\'s posh voice is a "social construct"',
+          'Darcy doing A level revision by watching six hours of reality telly',
+          'Darcy writing an essay titled "My Family: A Case Study in Chaos"'
+        ],
+        rude: []
+      },
+      rose: {
+        fun: [
+          'Nanna Rose pronouncing Lidl as "Lee-dell"',
+          'Rose saying "one doesn\'t" immediately before one absolutely does',
+          'Rose saying "we holiday abroad" about a caravan in Rhyl',
+          'Rose telling the neighbours Craig "works in technology, like the Pentagon"'
+        ],
+        rude: [
+          'Nanna Rose saying "pardon my French" and then not speaking any French',
+          'Rose breaking wind and looking accusingly at the dog, in a posh voice',
+          'Nanna calling someone a "complete and utter arse" with perfect diction',
+          'Rose asking Craig to delete her search for "hunky firemen"'
+        ]
+      },
+      steve: {
+        fun: [
+          '"During the war..." and everyone suddenly needs the toilet',
+          'Steve comparing the queue at Aldi to life at sea',
+          'Grampy saluting the microwave when it pings',
+          'Steve insisting he can navigate without the sat nav, ending up in Wales'
+        ],
+        rude: [
+          '"During the war..." followed by a story that gets Grampy sent to the kitchen',
+          'Grampy saying "all hands on deck" and Nanna slapping them away',
+          'Grampy releasing a fart so big he shouts "man overboard!"',
+          'Steve calling bedtime "going below deck" with a horrible grin'
+        ]
+      }
+    };
+
+    const SHARED_CAPTIONS = {
+      family: [
+        'The family group chat at 7am: 46 messages, no information',
+        'Christmas dinner: one funeral joke, two door slams and a war story',
+        'When nobody will admit who finished the Baileys',
+        'Six people, one bathroom, and Grampy\'s just gone in with the paper'
+      ],
+      afterDark: [
+        'Vickie saying she likes a stiff one after work, and meaning a gin',
+        'Craig clearing his browser history with the speed of a true professional',
+        'Rose, very posh, after three sherries, swearing like a docker',
+        'Nanna and Grampy\'s safe word being "Portsmouth"'
+      ]
+    };
+
+    let activeFolderKey = null;
+    let selectedCaptionText = null;
 
     const CHANNEL_NAME = 'yoxalls_2026_sync';
     const syncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel(CHANNEL_NAME) : null;
@@ -226,6 +345,7 @@
         targetPersonId: null,
         signedIn: {},
         scores: Object.fromEntries(FAMILY.map(p => [p.id, 0])),
+        submissions: {},
         startedAt: Date.now()
       };
     }
@@ -235,7 +355,7 @@
         const raw = localStorage.getItem('yoxalls_state_' + roomCode);
         if (!raw) return defaultState();
         const parsed = JSON.parse(raw);
-        return { ...defaultState(), ...parsed, roomCode };
+        return { ...defaultState(), ...parsed, submissions: parsed.submissions || {}, roomCode };
       } catch (_) {
         return defaultState();
       }
@@ -348,12 +468,23 @@
         saveState();
         broadcastState();
         renderAll();
+      } else if (msg.type === 'SUBMIT_CAPTION' && msg.playerId && msg.caption) {
+        state.submissions[msg.playerId] = {
+          caption: msg.caption,
+          folderKey: msg.folderKey || null,
+          underdog: Boolean(msg.underdog)
+        };
+        saveState();
+        broadcastState();
+        renderAll();
       } else if (msg.type === 'STATE_SYNC' && msg.state) {
-        state = { ...defaultState(), ...msg.state, roomCode };
+        state = { ...defaultState(), ...msg.state, submissions: msg.state.submissions || {}, roomCode };
         saveState();
         renderAll();
       } else if (msg.type === 'ROOM_RESET') {
         myPlayerId = null;
+        activeFolderKey = null;
+        selectedCaptionText = null;
         state = defaultState();
         saveState();
         renderAll();
@@ -607,26 +738,160 @@
 
       const isRoundHost = state.hostId === player.id;
       const folderPicker = document.getElementById('phoneFolderPicker');
+      const captionPicker = document.getElementById('phoneCaptionPicker');
+      const submissionBanner = document.getElementById('phoneSubmissionBanner');
+
+      const existingSub = state.submissions && state.submissions[player.id];
+      if (existingSub) {
+        submissionBanner.classList.remove('hidden');
+        submissionBanner.textContent = `Locked in for Round ${state.round}: "${existingSub.caption}"${existingSub.underdog ? ' (⚡ 2x Underdog)' : ''}`;
+      } else {
+        submissionBanner.classList.add('hidden');
+        submissionBanner.textContent = '';
+      }
+
       if (state.phase === 'picking_meme' && isRoundHost) {
         document.getElementById('phoneRoundStatus').textContent = 'You are the Round Host — pick who the meme is about (not yourself):';
+        captionPicker.classList.add('hidden');
         const targets = FAMILY.filter(p => p.id !== player.id);
         folderPicker.innerHTML = targets.map(t => `
           <button type="button" onclick="pickTargetPerson('${t.id}')" class="w-full text-left px-4 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 font-bold text-sm text-white cursor-pointer">
             📁 ${t.name}'s Memes
           </button>
         `).join('');
+      } else if (state.phase === 'picking_meme' && state.targetPersonId) {
+        const target = FAMILY.find(p => p.id === state.targetPersonId);
+        document.getElementById('phoneRoundStatus').textContent = `Round ${state.round}: Meme is about ${target ? target.name : 'someone'} — tap a folder to pick a caption:`;
+        const folders = [
+          target && target.id !== player.id ? { key: `fun:${target.id}`, label: `😂 ${target.name} — Fun` } : null,
+          target && target.id !== player.id && (CAPTIONS_BY_PERSON[target.id]?.rude?.length || 0) > 0
+            ? { key: `rude:${target.id}`, label: `🌶️ ${target.name} — Rude` }
+            : null,
+          { key: 'family', label: '👨‍👩‍👧‍👦 Whole Family' },
+          { key: 'afterDark', label: '🌙 After Dark' }
+        ].filter(Boolean);
+
+        folderPicker.innerHTML = folders.map(f => {
+          const isOpen = activeFolderKey === f.key;
+          return `
+            <button type="button" onclick="openMemeFolder('${f.key}')" class="w-full text-left px-4 py-3 rounded-2xl ${isOpen ? 'bg-amber-500/20 border-amber-400 text-amber-200' : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white'} border font-bold text-sm cursor-pointer">
+              📁 ${f.label}
+            </button>
+          `;
+        }).join('');
+
+        if (activeFolderKey) {
+          renderCaptionOptions(player.id);
+        } else {
+          captionPicker.classList.add('hidden');
+        }
       } else {
         const target = FAMILY.find(p => p.id === state.targetPersonId);
         document.getElementById('phoneRoundStatus').textContent = target
           ? `Round ${state.round}: Meme is about ${target.name}`
           : 'Waiting for the round host to pick a meme…';
         folderPicker.innerHTML = '';
+        captionPicker.classList.add('hidden');
       }
+    }
+
+    function getCaptionsForFolder(folderKey) {
+      if (!folderKey) return [];
+      if (folderKey === 'family') return SHARED_CAPTIONS.family;
+      if (folderKey === 'afterDark') return SHARED_CAPTIONS.afterDark;
+      const [mode, personId] = folderKey.split(':');
+      const bucket = CAPTIONS_BY_PERSON[personId];
+      if (!bucket) return [];
+      return mode === 'rude' ? bucket.rude : bucket.fun;
+    }
+
+    function openMemeFolder(folderKey) {
+      activeFolderKey = folderKey;
+      selectedCaptionText = null;
+      renderPhone();
+    }
+
+    function closeCaptionPicker() {
+      activeFolderKey = null;
+      selectedCaptionText = null;
+      renderPhone();
+    }
+
+    function renderCaptionOptions(playerId) {
+      const captionPicker = document.getElementById('phoneCaptionPicker');
+      const list = document.getElementById('captionOptionsList');
+      const title = document.getElementById('captionPickerTitle');
+      const submitBtn = document.getElementById('submitCaptionBtn');
+      const underdogToggle = document.getElementById('underdogToggle');
+
+      const items = getCaptionsForFolder(activeFolderKey);
+      captionPicker.classList.remove('hidden');
+      title.textContent = `Folder: ${activeFolderKey.replace(':', ' — ')}`;
+
+      const scores = Object.values(state.scores || {});
+      const maxScore = scores.length ? Math.max(...scores) : 0;
+      const myScore = (state.scores && state.scores[playerId]) || 0;
+      const isUnderdogEligible = (maxScore - myScore) >= 2;
+      underdogToggle.disabled = !isUnderdogEligible;
+      if (!isUnderdogEligible) underdogToggle.checked = false;
+
+      if (!items.length) {
+        list.innerHTML = '<div class="text-xs text-slate-400">No captions in this folder yet.</div>';
+        submitBtn.disabled = true;
+        return;
+      }
+
+      list.innerHTML = items.map((text, idx) => {
+        const picked = selectedCaptionText === text;
+        const safeText = encodeURIComponent(text);
+        return `
+          <button type="button" data-cap-idx="${idx}" onclick="selectCaptionOption('${safeText}')" class="w-full text-left px-3.5 py-2.5 rounded-xl border text-xs leading-snug cursor-pointer ${picked ? 'bg-amber-400/20 border-amber-300 text-amber-100 font-bold' : 'bg-slate-900/90 border-slate-800 hover:border-slate-600 text-slate-200'}">
+            ${text}
+          </button>
+        `;
+      }).join('');
+
+      submitBtn.disabled = !selectedCaptionText;
+    }
+
+    function selectCaptionOption(encodedText) {
+      selectedCaptionText = decodeURIComponent(encodedText);
+      renderPhone();
+    }
+
+    function submitSelectedCaption() {
+      if (!myPlayerId || !selectedCaptionText) return;
+      const underdog = Boolean(document.getElementById('underdogToggle')?.checked);
+      const payload = {
+        type: 'SUBMIT_CAPTION',
+        roomCode,
+        playerId: myPlayerId,
+        caption: selectedCaptionText,
+        folderKey: activeFolderKey,
+        underdog
+      };
+      state.submissions[myPlayerId] = {
+        caption: selectedCaptionText,
+        folderKey: activeFolderKey,
+        underdog
+      };
+      saveState();
+      if (syncChannel) {
+        try { syncChannel.postMessage(payload); } catch (_) {}
+      }
+      if (hostConn && hostConn.open) {
+        try { hostConn.send(payload); } catch (_) {}
+      }
+      setStatus('Caption locked in!');
+      renderAll();
     }
 
     function pickTargetPerson(targetId) {
       if (targetId === myPlayerId) return;
       state.targetPersonId = targetId;
+      state.submissions = {};
+      activeFolderKey = null;
+      selectedCaptionText = null;
       saveState();
       broadcastState();
       renderAll();
