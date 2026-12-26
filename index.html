@@ -1212,11 +1212,25 @@
     }
 
     function broadcastState() {
+      const payload = getPublicStateForClients();
       rawConns.forEach(conn => {
-        if (conn.open) {
-          conn.send({ type: 'STATE', payload: getPublicStateForClients() });
+        if (conn && conn.open) {
+          try {
+            conn.send({ type: 'STATE', payload });
+          } catch (err) {
+            console.warn('Broadcast send failed:', err);
+          }
         }
       });
+    }
+
+    function sendClaimToHost(conn) {
+      if (!myName || !conn || !conn.open) return;
+      try {
+        conn.send({ type: 'CLAIM_PLAYER', name: myName });
+      } catch (err) {
+        console.warn('Claim send failed:', err);
+      }
     }
 
     function handleHostMessage(conn, msg) {
@@ -1230,9 +1244,31 @@
           state.joinedPlayers.push(name);
         }
         if (conn) connections.set(name, conn);
+        if (conn && conn.open) {
+          try {
+            conn.send({ type: 'CLAIM_ACK', name });
+          } catch (_) {}
+        }
         showToast(wasAlreadyJoined ? `${name} rejoined!` : `${name} joined the game!`);
         renderHost();
         broadcastState();
+      }
+
+      if (msg.type === 'PING_CLAIMED') {
+        const name = msg.name;
+        if (PLAYERS.includes(name)) {
+          if (!state.joinedPlayers.includes(name)) {
+            state.joinedPlayers.push(name);
+            renderHost();
+          }
+          if (conn) connections.set(name, conn);
+          if (conn && conn.open) {
+            try {
+              conn.send({ type: 'CLAIM_ACK', name });
+            } catch (_) {}
+          }
+          broadcastState();
+        }
       }
 
       if (msg.type === 'SWITCH_PLAYER') {
@@ -1642,6 +1678,113 @@
     // =========================================================================
     // PLAYER PHONE CONTROLLER LOGIC
     // =========================================================================
+    let playerClaimConfirmed = false;
+    let playerClaimRetryTimer = null;
+    let playerReconnectTimer = null;
+
+    function startClaimRetryLoop() {
+      stopClaimRetryLoop();
+      playerClaimRetryTimer = setInterval(() => {
+        if (!myName || playerClaimConfirmed) {
+          stopClaimRetryLoop();
+          return;
+        }
+        if (hostConn && hostConn.open) {
+          sendClaimToHost(hostConn);
+        } else {
+          connectPlayerToHost();
+        }
+      }, 1800);
+    }
+
+    function stopClaimRetryLoop() {
+      if (playerClaimRetryTimer) {
+        clearInterval(playerClaimRetryTimer);
+        playerClaimRetryTimer = null;
+      }
+    }
+
+    function connectPlayerToHost() {
+      if (!peer || peer.destroyed) return;
+      try {
+        if (hostConn && hostConn.open) return;
+        const conn = peer.connect(`yoxalls2026-${roomCode}`, { reliable: true });
+        hostConn = conn;
+
+        conn.on('open', () => {
+          document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+          document.getElementById('playerConnText').textContent = `Connected to ${roomCode}`;
+          if (myName) {
+            sendClaimToHost(conn);
+            startClaimRetryLoop();
+          }
+        });
+
+        conn.on('data', (msg) => {
+          if (!msg || !msg.type) return;
+          if (msg.type === 'CLAIM_ACK' && msg.name === myName) {
+            playerClaimConfirmed = true;
+            stopClaimRetryLoop();
+            document.getElementById('playerConnText').textContent = `Signed in as ${myName}`;
+          }
+          if (msg.type === 'STATE') {
+            const prevRound = playerStateSnapshot ? playerStateSnapshot.round : 0;
+            const prevPhase = playerStateSnapshot ? playerStateSnapshot.phase : null;
+            playerStateSnapshot = msg.payload;
+
+            if (myName && Array.isArray(playerStateSnapshot.joinedPlayers) && playerStateSnapshot.joinedPlayers.includes(myName)) {
+              playerClaimConfirmed = true;
+              stopClaimRetryLoop();
+            } else if (myName && playerStateSnapshot.phase === 'lobby') {
+              // If host missed our claim, keep retrying until confirmed
+              sendClaimToHost(conn);
+            }
+
+            if (playerStateSnapshot.round !== prevRound) {
+              mySelectedCaption = null;
+              myLockedIn = false;
+              myWantUnderdog = false;
+              myWantSteal = false;
+              activeHostFolder = null;
+              resetCaptionPickerToThemes();
+            }
+            if (playerStateSnapshot.phase !== prevPhase && playerStateSnapshot.phase === 'picking_meme') {
+              activeHostFolder = null;
+              resetCaptionPickerToThemes();
+            }
+            if (playerStateSnapshot.phase !== prevPhase && playerStateSnapshot.phase === 'captioning') {
+              resetCaptionPickerToThemes();
+            }
+            renderPlayer();
+          }
+        });
+
+        conn.on('close', () => {
+          playerClaimConfirmed = false;
+          document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-rose-500';
+          document.getElementById('playerConnText').textContent = 'Reconnecting to host...';
+          schedulePlayerReconnect();
+        });
+
+        conn.on('error', () => {
+          schedulePlayerReconnect();
+        });
+      } catch (err) {
+        console.warn('Player connect failed:', err);
+        schedulePlayerReconnect();
+      }
+    }
+
+    function schedulePlayerReconnect() {
+      if (playerReconnectTimer) return;
+      playerReconnectTimer = setTimeout(() => {
+        playerReconnectTimer = null;
+        if (peer && !peer.destroyed && !peer.disconnected) {
+          connectPlayerToHost();
+        }
+      }, 2200);
+    }
+
     function initPlayer(code) {
       roomCode = code.toUpperCase();
       const savedName = loadSavedPlayerName();
@@ -1653,44 +1796,20 @@
         peer = new Peer();
 
         peer.on('open', () => {
-          hostConn = peer.connect(`yoxalls2026-${roomCode}`, { reliable: true });
-          hostConn.on('open', () => {
-            document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-emerald-400';
-            document.getElementById('playerConnText').textContent = `Connected to ${roomCode}`;
-            if (myName) hostConn.send({ type: 'CLAIM_PLAYER', name: myName });
-          });
-          hostConn.on('data', (msg) => {
-            if (msg.type === 'STATE') {
-              const prevRound = playerStateSnapshot ? playerStateSnapshot.round : 0;
-              const prevPhase = playerStateSnapshot ? playerStateSnapshot.phase : null;
-              playerStateSnapshot = msg.payload;
-              if (playerStateSnapshot.round !== prevRound) {
-                mySelectedCaption = null;
-                myLockedIn = false;
-                myWantUnderdog = false;
-                myWantSteal = false;
-                activeHostFolder = null;
-                resetCaptionPickerToThemes();
-              }
-              if (playerStateSnapshot.phase !== prevPhase && playerStateSnapshot.phase === 'picking_meme') {
-                activeHostFolder = null;
-                resetCaptionPickerToThemes();
-              }
-              if (playerStateSnapshot.phase !== prevPhase && playerStateSnapshot.phase === 'captioning') {
-                resetCaptionPickerToThemes();
-              }
-              renderPlayer();
-            }
-          });
-          hostConn.on('close', () => {
-            document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-rose-500';
-            document.getElementById('playerConnText').textContent = 'Disconnected from host';
-          });
+          connectPlayerToHost();
+        });
+
+        peer.on('disconnected', () => {
+          playerClaimConfirmed = false;
+          document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+          document.getElementById('playerConnText').textContent = 'Reconnecting signaling...';
+          try { peer.reconnect(); } catch (_) {}
         });
 
         peer.on('error', (err) => {
           document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-rose-500';
           document.getElementById('playerConnText').textContent = `Network note: ${err.type}`;
+          schedulePlayerReconnect();
         });
       } catch (err) {
         console.warn('PeerJS WebSockets blocked in this preview environment:', err);
@@ -1703,6 +1822,8 @@
           hostConn.send({ type: 'SWITCH_PLAYER', from: myName });
         }
         myName = null;
+        playerClaimConfirmed = false;
+        stopClaimRetryLoop();
         mySelectedCaption = null;
         myLockedIn = false;
         myWantUnderdog = false;
@@ -1732,6 +1853,8 @@
             hostConn.send({ type: 'SWITCH_PLAYER', from: myName });
           }
           myName = null;
+          playerClaimConfirmed = false;
+          stopClaimRetryLoop();
           activeHostFolder = null;
           savePlayerName(null);
           document.getElementById('playerIdentityBadge').classList.add('hidden');
@@ -1967,13 +2090,16 @@
         wrap.querySelectorAll('.join-name-btn').forEach(btn => {
           btn.onclick = () => {
             myName = btn.dataset.name;
+            playerClaimConfirmed = false;
             savePlayerName(myName);
             document.getElementById('joinedNameText').textContent = myName;
             if (hostConn && hostConn.open) {
-              hostConn.send({ type: 'CLAIM_PLAYER', name: myName });
+              sendClaimToHost(hostConn);
             } else {
-              document.getElementById('playerConnText').textContent = 'Waiting for host connection...';
+              connectPlayerToHost();
+              document.getElementById('playerConnText').textContent = 'Connecting to host...';
             }
+            startClaimRetryLoop();
             renderPlayer();
           };
         });
@@ -1982,8 +2108,8 @@
 
       if (!s || s.phase === 'lobby') {
         document.getElementById('playerLobbyWait').classList.remove('hidden');
-        if (hostConn && hostConn.open && myName) {
-          hostConn.send({ type: 'CLAIM_PLAYER', name: myName });
+        if (hostConn && hostConn.open && myName && !playerClaimConfirmed) {
+          sendClaimToHost(hostConn);
         }
         return;
       }
