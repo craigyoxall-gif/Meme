@@ -848,6 +848,11 @@
         { no: 'Sexy talk', yes: 'Reading Lisa her own blood pressure in a deep voice', rating: '18+' }
       ],
       Lisa: [
+        { no: 'Cutting everyone\'s hair on time', yes: 'Running 20 minutes late with a brew in hand', rating: 'Family' },
+        { no: 'Telling James she\'s tired', yes: 'Volunteering to work through lunch again', rating: 'Family' },
+        { no: 'Letting Samuel or Harry near the scissors', yes: 'Locking them in the top cupboard', rating: 'Family' },
+        { no: 'Asking James what he\'s done all day', yes: 'Checking the sofa for his exact dent', rating: 'Family' },
+        { no: 'Watching the telly in peace', yes: 'Knowing all the village gossip by 11am', rating: 'Family' },
         { no: 'James in his big saggy pants', yes: 'James out of his big saggy pants', rating: '18+' },
         { no: 'Flowers and chocolates', yes: 'James doing the hoovering topless', rating: '18+' },
         { no: 'An early night with James', yes: 'An early night with a face mask and something that takes batteries', rating: '18+' },
@@ -2411,6 +2416,19 @@
       grid.querySelectorAll('.theme-btn').forEach(btn => {
         btn.onclick = () => {
           const themeId = btn.dataset.theme;
+          const theme = themesToShow.find(x => x.id === themeId);
+          document.getElementById('activeThemeTitle').textContent = theme ? `${theme.emoji} ${theme.label}` : themeId;
+          document.getElementById('themeSelectSection').classList.add('hidden');
+          document.getElementById('phraseSelectSection').classList.remove('hidden');
+
+          const list = document.getElementById('phrasesList');
+          const phrases = getCaptionsForTheme(themeId, memePlayer);
+
+          if (phrases.length === 0) {
+            list.innerHTML = `<div class="rounded-xl p-4 bg-slate-900/70 border border-slate-700 text-xs text-slate-300 text-center">No captions available for this theme yet.</div>`;
+            return;
+          }
+
           const takenSet = new Set(
             playerStateSnapshot && Array.isArray(playerStateSnapshot.takenCaptions)
               ? playerStateSnapshot.takenCaptions
