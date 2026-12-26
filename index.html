@@ -231,7 +231,7 @@
                   <p class="text-sm text-slate-400">Answers stay completely secret until you click Reveal!</p>
                   <div id="lockInStatusGrid" class="grid grid-cols-2 gap-3"></div>
                   <button id="revealAnswersBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white font-extrabold text-lg shadow-xl hover:brightness-110 transition">
-                    👀 Reveal Answers
+                    Send answers to host
                   </button>
                 </div>
 
@@ -426,6 +426,36 @@
       <p class="text-sm text-slate-300">Your choice is kept secret until the reveal on the main screen.</p>
       <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3 text-sm text-amber-200 font-semibold italic">
         "<span id="myLockedCaptionText"></span>"
+      </div>
+    </div>
+
+    <div id="playerJudgingWaitScreen" class="hidden glass rounded-3xl p-6 text-center space-y-4 border border-amber-400/40 shadow-2xl animate-pop">
+      <div class="relative mx-auto w-20 h-20 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full bg-amber-400/20 animate-ping"></div>
+        <div class="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-fuchsia-600 flex items-center justify-center text-3xl shadow-xl">
+          🧐
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <span class="inline-block px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-widest bg-amber-400/20 text-amber-300 border border-amber-400/40">
+          Answers Sent to Host
+        </span>
+        <h2 class="text-2xl font-bold text-white">
+          <span id="judgingHostName" class="text-amber-300">The Host</span> is reviewing all the answers
+        </h2>
+        <p class="text-sm text-slate-300 leading-relaxed">
+          They're taking their time, reading every caption carefully, and deciding which one is the winning Meme answer!
+        </p>
+      </div>
+      <div class="bg-slate-900/80 border border-slate-700/80 rounded-2xl p-3.5 space-y-1">
+        <p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold">Your Locked-In Caption</p>
+        <p class="text-sm text-amber-200 font-semibold italic">"<span id="judgingMyCaptionText"></span>"</p>
+      </div>
+      <div class="flex items-center justify-center gap-2 text-xs text-purple-200 font-semibold pt-1">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-bounce"></span>
+        <span class="w-2 h-2 rounded-full bg-fuchsia-400 animate-bounce" style="animation-delay: 0.15s"></span>
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-bounce" style="animation-delay: 0.3s"></span>
+        <span>Eyes on the main screen for the big reveal</span>
       </div>
     </div>
 
@@ -1598,6 +1628,7 @@
         'playerWaitingForHost',
         'playerCaptionScreen',
         'playerLockedScreen',
+        'playerJudgingWaitScreen',
         'playerRoundOverScreen'
       ].forEach(id => document.getElementById(id).classList.add('hidden'));
     }
@@ -1721,7 +1752,11 @@
         if (s.phase === 'picking_meme') {
           document.getElementById('playerWaitingForHost').classList.remove('hidden');
           document.getElementById('playerSeeHostName').textContent = s.roundHost || 'Host';
-        } else if (myLockedIn || (s.lockedPlayers && s.lockedPlayers.includes(myName)) || s.phase === 'revealed') {
+        } else if (s.phase === 'revealed') {
+          document.getElementById('playerJudgingWaitScreen').classList.remove('hidden');
+          document.getElementById('judgingHostName').textContent = s.roundHost || 'The Host';
+          document.getElementById('judgingMyCaptionText').textContent = mySelectedCaption || 'Locked in!';
+        } else if (myLockedIn || (s.lockedPlayers && s.lockedPlayers.includes(myName))) {
           document.getElementById('playerLockedScreen').classList.remove('hidden');
           document.getElementById('myLockedCaptionText').textContent = mySelectedCaption || 'Locked in!';
         } else {
