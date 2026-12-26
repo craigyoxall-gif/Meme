@@ -140,12 +140,16 @@
         top: 1.25rem;
         min-width: 0;
       }
-      /* Keep Meme image & Winner panel side-by-side on Fire Stick / landscape TVs */
+      /* Match laptop layout: meme on top half, lock-in / winner panels underneath */
       #stageMemeActive > .grid {
         display: grid !important;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+        grid-template-columns: minmax(0, 1fr) !important;
         gap: 1.5rem;
-        align-items: start;
+        align-items: stretch;
+      }
+      #stageMemeActive > .grid > div {
+        width: 100% !important;
+        max-width: none !important;
       }
     }
   </style>
