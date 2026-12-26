@@ -552,7 +552,24 @@
       <!-- Active Round Twists Banner -->
       <div id="phoneRoundTwistsBanner" class="hidden rounded-2xl p-2.5 bg-rose-500/15 border border-rose-400/40 text-xs text-rose-100 font-semibold text-center"></div>
 
-      <!-- Clear, Obvious Power-Up Toggles Before Locking In -->
+      <div id="themeSelectSection" class="space-y-2">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Pick a Caption Theme</h3>
+        <div id="themeButtonsGrid" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <div id="phraseSelectSection" class="hidden space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 id="activeThemeTitle" class="text-xs font-bold uppercase tracking-wider text-amber-300">Theme</h3>
+          <button id="backToThemesBtn" class="text-xs text-purple-300 underline">Change theme</button>
+        </div>
+        <div id="phrasesList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+      </div>
+
+      <button id="lockInBtn" disabled class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-base disabled:opacity-40 disabled:cursor-not-allowed shadow-xl transition">
+        🔒 Lock In Answer
+      </button>
+
+      <!-- Clear, Obvious Power-Up Toggles Before Locking In (Moved to Bottom) -->
       <div class="rounded-2xl p-3 bg-slate-900/85 border border-slate-700 space-y-2.5">
         <div class="flex items-center justify-between">
           <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">⚡ Scoring Twists (Optional)</span>
@@ -589,23 +606,6 @@
           <span id="chaosPill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-fuchsia-500 text-white shrink-0">TRIGGER</span>
         </button>
       </div>
-
-      <div id="themeSelectSection" class="space-y-2">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Pick a Caption Theme</h3>
-        <div id="themeButtonsGrid" class="grid grid-cols-2 gap-2"></div>
-      </div>
-
-      <div id="phraseSelectSection" class="hidden space-y-2">
-        <div class="flex items-center justify-between">
-          <h3 id="activeThemeTitle" class="text-xs font-bold uppercase tracking-wider text-amber-300">Theme</h3>
-          <button id="backToThemesBtn" class="text-xs text-purple-300 underline">Change theme</button>
-        </div>
-        <div id="phrasesList" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
-      </div>
-
-      <button id="lockInBtn" disabled class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-extrabold text-base disabled:opacity-40 disabled:cursor-not-allowed shadow-xl transition">
-        🔒 Lock In Answer
-      </button>
     </div>
 
     <div id="playerLockedScreen" class="hidden glass rounded-3xl p-6 text-center space-y-4 animate-pop">
