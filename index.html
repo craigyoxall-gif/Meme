@@ -761,11 +761,14 @@
         document.getElementById('phoneRoundStatus').textContent = 'You are the Round Host — pick who the meme is about (not yourself):';
         captionPicker.classList.add('hidden');
         const targets = FAMILY.filter(p => p.id !== player.id);
-        folderPicker.innerHTML = targets.map(t => `
-          <button type="button" onclick="pickTargetPerson('${t.id}')" class="w-full text-left px-4 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 font-bold text-sm text-white cursor-pointer">
-            📁 ${t.name}'s Memes
-          </button>
-        `).join('');
+        folderPicker.innerHTML = targets.map(t => {
+          const isSelected = state.targetPersonId === t.id;
+          return `
+            <button type="button" data-target-id="${t.id}" class="w-full text-left px-4 py-3 rounded-2xl ${isSelected ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200' : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-white'} border font-bold text-sm cursor-pointer">
+              📁 ${t.name}'s Memes
+            </button>
+          `;
+        }).join('');
       } else if (state.phase === 'picking_meme' && state.targetPersonId) {
         const target = FAMILY.find(p => p.id === state.targetPersonId);
         document.getElementById('phoneRoundStatus').textContent = `Round ${state.round}: Meme is about ${target ? target.name : 'someone'} — tap a folder to pick a caption:`;
@@ -895,13 +898,21 @@
     }
 
     function pickTargetPerson(targetId) {
-      if (targetId === myPlayerId) return;
+      if (!targetId || targetId === myPlayerId) return;
       state.targetPersonId = targetId;
       state.submissions = {};
       activeFolderKey = null;
       selectedCaptionText = null;
+      folderLockedUntil = 0;
       saveState();
+      if (syncChannel) {
+        try { syncChannel.postMessage({ type: 'PICK_TARGET', roomCode, targetPersonId: targetId, hostId: myPlayerId }); } catch (_) {}
+      }
+      if (hostConn && hostConn.open) {
+        try { hostConn.send({ type: 'PICK_TARGET', roomCode, targetPersonId: targetId, hostId: myPlayerId }); } catch (_) {}
+      }
       broadcastState();
+      setStatus(`Meme target: ${FAMILY.find(p => p.id === targetId)?.name || targetId}`);
       renderAll();
     }
 
@@ -929,6 +940,12 @@
     const phoneFolderPickerEl = document.getElementById('phoneFolderPicker');
     if (phoneFolderPickerEl) {
       phoneFolderPickerEl.addEventListener('click', (ev) => {
+        const targetBtn = ev.target.closest('[data-target-id]');
+        if (targetBtn) {
+          ev.preventDefault();
+          pickTargetPerson(targetBtn.dataset.targetId);
+          return;
+        }
         const btn = ev.target.closest('[data-folder-key]');
         if (!btn) return;
         ev.preventDefault();
