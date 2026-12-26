@@ -35,6 +35,10 @@
       background: rgba(30, 41, 59, 0.75);
       border: 1px solid rgba(148, 163, 184, 0.2);
     }
+    .banner-frame {
+      background: linear-gradient(180deg, #071028 0%, #0f172a 100%);
+      box-shadow: 0 12px 36px rgba(2, 6, 23, 0.75);
+    }
     .gold-glow {
       box-shadow: 0 0 28px rgba(250, 204, 21, 0.28);
     }
@@ -95,9 +99,22 @@
        MAIN SCREEN (TV / LAPTOP HOST VIEW)
        ========================================================= -->
   <div id="hostView" class="hidden min-h-screen flex flex-col">
-    <!-- Optional Webpage Banner (upload banner.jpg alongside index.html) -->
-    <div id="bannerWrap" class="hidden w-full border-b border-purple-500/30 bg-slate-950/80">
-      <img id="gameBannerImg" src="banner.jpg" alt="Meme the Yoxalls 2026 Banner" class="w-full max-h-44 sm:max-h-56 object-cover object-center mx-auto" onerror="document.getElementById('bannerWrap').classList.add('hidden')" />
+    <!-- Webpage Banner (upload "Meme The Yoxalls 2026 banner.png" to your repo) -->
+    <div id="bannerWrap" class="w-full border-b-2 border-amber-400/40 banner-frame px-2 sm:px-6 py-2">
+      <div class="max-w-[1600px] mx-auto overflow-hidden rounded-2xl border border-slate-700/70 shadow-2xl">
+        <img
+          id="gameBannerImg"
+          src="Meme%20The%20Yoxalls%202026%20banner.png"
+          alt="Meme The Yoxalls 2026 Banner"
+          class="w-full max-h-48 sm:max-h-64 md:max-h-72 object-contain object-center mx-auto bg-[#0b1533]"
+          onerror="this.classList.add('hidden'); document.getElementById('bannerFallback').classList.remove('hidden');"
+        />
+        <div id="bannerFallback" class="hidden bg-gradient-to-r from-[#0b1533] via-purple-950 to-[#0b1533] px-4 py-5 text-center">
+          <p class="text-[11px] uppercase tracking-[0.22em] text-amber-300/90 font-bold">Preview Placeholder — Upload PNG to GitHub</p>
+          <p class="font-display text-2xl sm:text-4xl font-extrabold text-amber-300 tracking-wide mt-0.5">MEME THE YOXALLS 2026</p>
+          <p class="text-xs text-slate-300 mt-1">THE FAMILY CARD GAME WHERE EVERYONE IS A MEME • <code class="text-purple-200">Meme The Yoxalls 2026 banner.png</code></p>
+        </div>
+      </div>
     </div>
     <!-- Top Bar -->
     <header class="glass border-b border-slate-700/60 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -863,11 +880,15 @@
       roomCode = generateRoomCode();
       document.getElementById('hostRoomCode').textContent = roomCode;
 
-      // Show banner if banner.jpg exists in the repo
+      // Show banner if "Meme The Yoxalls 2026 banner.png" is present in the repo
       const bannerWrap = document.getElementById('bannerWrap');
       const bannerImg = document.getElementById('gameBannerImg');
-      if (bannerWrap && bannerImg) {
-        bannerImg.onload = () => bannerWrap.classList.remove('hidden');
+      const bannerFallback = document.getElementById('bannerFallback');
+      if (bannerWrap && bannerImg && bannerFallback) {
+        bannerImg.onload = () => {
+          bannerImg.classList.remove('hidden');
+          bannerFallback.classList.add('hidden');
+        };
       }
 
       const joinUrl = getJoinUrl();
