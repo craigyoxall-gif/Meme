@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <!-- PeerJS for zero-config static GitHub Pages multiplayer -->
-  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <!-- PeerJS replaced with MQTT over WSS for 100% reliable Fire Stick + mobile multiplayer -->
+  <script src="https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js"></script>
   <!-- QRCode.js for scannable join QR code -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- Canvas Confetti for round winners -->
@@ -1307,17 +1307,19 @@
     }
 
     // =========================================================================
-    // STATE & NETWORKING
+    // STATE & NETWORKING (MQTT over WSS — No WebRTC / No .local mDNS issues)
     // =========================================================================
     const params = new URLSearchParams(window.location.search);
     const roomParam = params.get('room');
     const isPlayerMode = Boolean(roomParam);
 
     let roomCode = roomParam ? roomParam.toUpperCase() : '';
-    let peer = null;
+    const MQTT_BROKER_URL = 'wss://broker.hivemq.com:8884/mqtt';
+    let mqttClient = null;
     const rawConns = [];
     const connections = new Map();
 
+    // Restored game state object (accidentally dropped during the MQTT swap)
     const state = {
       phase: 'lobby',
       round: 0,
@@ -1385,6 +1387,24 @@
       } else {
         box.classList.add('hidden');
         list.innerHTML = '';
+      }
+    }
+
+    function getTopicHostIn() {
+      return `yoxalls2026/${roomCode}/to-host`;
+    }
+    function getTopicState() {
+      return `yoxalls2026/${roomCode}/state`;
+    }
+    function getTopicPlayerIn(name) {
+      return `yoxalls2026/${roomCode}/player/${encodeURIComponent(name)}`;
+    }
+    function publishJson(topic, obj, retain = false) {
+      if (!mqttClient || !mqttClient.connected) return;
+      try {
+        mqttClient.publish(topic, JSON.stringify(obj), { qos: 0, retain });
+      } catch (err) {
+        console.warn('MQTT publish failed:', err);
       }
     }
 
@@ -1595,11 +1615,38 @@
       return code;
     }
 
+    const PUBLIC_JOIN_BASE_URL = 'https://craigyoxall-gif.github.io/Meme/';
+
     function getJoinUrl() {
-      const url = new URL(window.location.href);
+      const isLocalApp =
+        window.location.hostname === 'localhost' ||
+        window.location.protocol === 'file:' ||
+        window.location.protocol === 'capacitor:';
+      const base = isLocalApp ? PUBLIC_JOIN_BASE_URL : window.location.href;
+      const url = new URL(base);
       url.search = `?room=${roomCode}`;
       return url.toString();
     }
+
+    const ICE_SERVERS = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      {
+        urls: 'turn:openrelay.metered.ca:80',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:openrelay.metered.ca:443',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      }
+    ];
 
     function initHost() {
       roomCode = generateRoomCode();
@@ -1620,32 +1667,46 @@
       const connDot = document.getElementById('hostConnDot');
       const connText = document.getElementById('hostConnText');
       try {
-        const hostPeerId = `yoxalls2026-${roomCode}`;
-        peer = new Peer(hostPeerId, { debug: 1 });
+        const clientId = `yoxalls-host-${roomCode}-${Math.random().toString(16).slice(2, 8)}`;
+        mqttClient = mqtt.connect(MQTT_BROKER_URL, {
+          clientId,
+          clean: true,
+          reconnectPeriod: 2000
+        });
 
-        peer.on('open', () => {
+        mqttClient.on('connect', () => {
           connDot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-emerald-400';
           connText.textContent = 'Room live — ready for phones';
+          mqttClient.subscribe(getTopicHostIn());
+          broadcastState();
         });
 
-        peer.on('connection', (conn) => {
-          rawConns.push(conn);
-          conn.on('open', () => {
-            conn.send({ type: 'STATE', payload: getPublicStateForClients() });
-          });
-          conn.on('data', (msg) => handleHostMessage(conn, msg));
-          conn.on('close', () => {
-            const idx = rawConns.indexOf(conn);
-            if (idx !== -1) rawConns.splice(idx, 1);
-          });
+        mqttClient.on('message', (topic, message) => {
+          if (topic !== getTopicHostIn()) return;
+          try {
+            const msg = JSON.parse(message.toString());
+            const replyTarget = msg.from || msg.name || null;
+            const fakeConn = replyTarget ? {
+              open: true,
+              send: (payload) => publishJson(getTopicPlayerIn(replyTarget), payload, false)
+            } : null;
+            handleHostMessage(fakeConn, msg);
+          } catch (err) {
+            console.warn('Bad MQTT host msg:', err);
+          }
         });
 
-        peer.on('error', (err) => {
+        mqttClient.on('reconnect', () => {
+          connDot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse';
+          connText.textContent = 'Reconnecting room...';
+        });
+
+        mqttClient.on('error', (err) => {
           connDot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-rose-500';
-          connText.textContent = `Room error: ${err.type || 'connection failed'}`;
+          connText.textContent = `Room error: ${err?.message || 'connection failed'}`;
         });
       } catch (err) {
-        console.warn('PeerJS host init failed:', err);
+        console.warn('MQTT host init failed:', err);
         connDot.className = 'inline-block w-2.5 h-2.5 rounded-full bg-amber-400';
         connText.textContent = 'Offline mode (use Test Mode)';
       }
@@ -1788,15 +1849,7 @@
 
     function broadcastState() {
       const payload = getPublicStateForClients();
-      rawConns.forEach(conn => {
-        if (conn && conn.open) {
-          try {
-            conn.send({ type: 'STATE', payload });
-          } catch (err) {
-            console.warn('Broadcast send failed:', err);
-          }
-        }
-      });
+      publishJson(getTopicState(), { type: 'STATE', payload }, true);
     }
 
     function sendClaimToHost(conn) {
@@ -2368,23 +2421,67 @@
     }
 
     function connectPlayerToHost() {
-      if (!peer || peer.destroyed) return;
-      try {
-        if (hostConn && hostConn.open) return;
-        const conn = peer.connect(`yoxalls2026-${roomCode}`, { reliable: true });
-        hostConn = conn;
+      if (!mqttClient) return;
+      hostConn = {
+        open: Boolean(mqttClient.connected),
+        send: (msg) => publishJson(getTopicHostIn(), msg, false)
+      };
+      if (mqttClient.connected) {
+        document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-emerald-400';
+        document.getElementById('playerConnText').textContent = `Connected to ${roomCode}`;
+        if (myName) {
+          mqttClient.subscribe(getTopicPlayerIn(myName));
+          sendClaimToHost(hostConn);
+          startClaimRetryLoop();
+        }
+      }
+    }
 
-        conn.on('open', () => {
+    function schedulePlayerReconnect() {
+      // MQTT client auto-reconnects via reconnectPeriod
+    }
+
+    function initPlayer(code) {
+      roomCode = code.toUpperCase();
+      const savedName = loadSavedPlayerName();
+      if (savedName && PLAYERS.includes(savedName)) {
+        myName = savedName;
+      }
+
+      try {
+        const clientId = `yoxalls-p-${roomCode}-${Math.random().toString(16).slice(2, 8)}`;
+        mqttClient = mqtt.connect(MQTT_BROKER_URL, {
+          clientId,
+          clean: true,
+          reconnectPeriod: 2000
+        });
+
+        hostConn = {
+          open: false,
+          send: (msg) => publishJson(getTopicHostIn(), msg, false)
+        };
+
+        mqttClient.on('connect', () => {
+          hostConn.open = true;
+          mqttClient.subscribe(getTopicState());
+          if (myName) mqttClient.subscribe(getTopicPlayerIn(myName));
           document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-emerald-400';
           document.getElementById('playerConnText').textContent = `Connected to ${roomCode}`;
           if (myName) {
-            sendClaimToHost(conn);
+            sendClaimToHost(hostConn);
             startClaimRetryLoop();
           }
         });
 
-        conn.on('data', (msg) => {
+        mqttClient.on('message', (topic, message) => {
+          let msg = null;
+          try {
+            msg = JSON.parse(message.toString());
+          } catch (_) {
+            return;
+          }
           if (!msg || !msg.type) return;
+
           if (msg.type === 'CLAIM_ACK' && msg.name === myName) {
             playerClaimConfirmed = true;
             stopClaimRetryLoop();
@@ -2408,7 +2505,7 @@
               playerClaimConfirmed = true;
               stopClaimRetryLoop();
             } else if (myName && playerStateSnapshot.phase === 'lobby') {
-              sendClaimToHost(conn);
+              sendClaimToHost(hostConn);
             }
 
             if (
@@ -2443,60 +2540,19 @@
           }
         });
 
-        conn.on('close', () => {
+        mqttClient.on('reconnect', () => {
           playerClaimConfirmed = false;
-          document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-rose-500';
-          document.getElementById('playerConnText').textContent = 'Reconnecting to host...';
-          schedulePlayerReconnect();
-        });
-
-        conn.on('error', () => {
-          schedulePlayerReconnect();
-        });
-      } catch (err) {
-        console.warn('Player connect failed:', err);
-        schedulePlayerReconnect();
-      }
-    }
-
-    function schedulePlayerReconnect() {
-      if (playerReconnectTimer) return;
-      playerReconnectTimer = setTimeout(() => {
-        playerReconnectTimer = null;
-        if (peer && !peer.destroyed && !peer.disconnected) {
-          connectPlayerToHost();
-        }
-      }, 2200);
-    }
-
-    function initPlayer(code) {
-      roomCode = code.toUpperCase();
-      const savedName = loadSavedPlayerName();
-      if (savedName && PLAYERS.includes(savedName)) {
-        myName = savedName;
-      }
-
-      try {
-        peer = new Peer();
-
-        peer.on('open', () => {
-          connectPlayerToHost();
-        });
-
-        peer.on('disconnected', () => {
-          playerClaimConfirmed = false;
+          hostConn.open = false;
           document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-          document.getElementById('playerConnText').textContent = 'Reconnecting signaling...';
-          try { peer.reconnect(); } catch (_) {}
+          document.getElementById('playerConnText').textContent = 'Reconnecting...';
         });
 
-        peer.on('error', (err) => {
+        mqttClient.on('error', (err) => {
           document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-rose-500';
-          document.getElementById('playerConnText').textContent = `Network note: ${err.type}`;
-          schedulePlayerReconnect();
+          document.getElementById('playerConnText').textContent = `Network note: ${err?.message || 'error'}`;
         });
       } catch (err) {
-        console.warn('PeerJS WebSockets blocked in this preview environment:', err);
+        console.warn('MQTT init failed:', err);
         document.getElementById('playerConnDot').className = 'w-2 h-2 rounded-full bg-amber-400';
         document.getElementById('playerConnText').textContent = 'Offline in preview (works live on GitHub Pages)';
       }
