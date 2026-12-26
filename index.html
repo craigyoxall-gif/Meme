@@ -192,12 +192,18 @@
         <!-- PHASE 2: ACTIVE ROUND -->
         <div id="hostRoundStage" class="hidden glass rounded-3xl p-5 sm:p-7 space-y-6 animate-pop">
           <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-700/60 pb-4">
-            <div class="flex items-center gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
               <span id="roundNumberBadge" class="px-3.5 py-1.5 rounded-full bg-purple-600/40 border border-purple-400/40 text-purple-100 font-bold text-sm">
                 Round 1
               </span>
               <span id="roundPhaseBadge" class="px-3.5 py-1.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200 font-bold text-sm">
                 Host Picking Meme
+              </span>
+              <span id="bountyBadge" class="hidden px-3.5 py-1.5 rounded-full bg-rose-500/25 border border-rose-400/60 text-rose-200 font-extrabold text-xs sm:text-sm animate-pulse">
+                🎯 Crown Bounty Active (+1 Bonus)
+              </span>
+              <span id="chaosBadge" class="hidden px-3.5 py-1.5 rounded-full bg-fuchsia-500/25 border border-fuchsia-400/60 text-fuchsia-200 font-extrabold text-xs sm:text-sm">
+                🌪️ Chaos Swap (+1 Bonus)
               </span>
             </div>
             <div class="text-sm sm:text-base text-slate-200">
@@ -228,7 +234,7 @@
               <div class="xl:col-span-6 space-y-4">
                 <div id="stageLockInPanel" class="space-y-4">
                   <h3 class="text-xl font-bold text-white">🔒 Players Locking In Answers</h3>
-                  <p class="text-sm text-slate-400">Answers stay completely secret until you click Reveal!</p>
+                  <p class="text-sm text-slate-400">Answers stay completely secret until you click Send answers to host!</p>
                   <div id="lockInStatusGrid" class="grid grid-cols-2 gap-3"></div>
                   <button id="revealAnswersBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white font-extrabold text-lg shadow-xl hover:brightness-110 transition">
                     Send answers to host
@@ -248,7 +254,7 @@
                     <div class="text-3xl">🏆</div>
                     <p class="text-sm uppercase tracking-wider text-amber-200 font-bold">Round Winner</p>
                     <h4 id="winnerPlayerName" class="text-3xl font-extrabold text-white">---</h4>
-                    <p class="text-xs text-amber-100">+1 point awarded!</p>
+                    <p id="winnerPointsBreakdown" class="text-xs text-amber-100 font-semibold">+1 point awarded!</p>
                   </div>
 
                   <button id="nextRoundBtn" class="hidden w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-lg shadow-xl hover:brightness-110 transition">
@@ -256,6 +262,41 @@
                   </button>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Friendly How Scoring Works Card (Always Easy to Read on Main Screen) -->
+        <div class="glass rounded-3xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xl font-bold text-amber-300 flex items-center gap-2">
+                <span>✨</span> How Scoring & Comebacks Work
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-300">
+                Winning a round gets you <strong>+1 pt</strong> — plus these family twists keep everyone in the hunt!
+              </p>
+            </div>
+            <span class="text-[11px] font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">
+              Friendly Jeopardy
+            </span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 text-xs">
+            <div class="rounded-2xl p-3.5 bg-slate-900/75 border border-emerald-400/30 space-y-1">
+              <div class="font-extrabold text-emerald-300 text-sm">⚡ 2x Underdog</div>
+              <p class="text-slate-300 leading-relaxed">In last place (and 2+ pts behind)? Toggle <strong>2x</strong> before locking in for <strong>+2 pts</strong> on a win. Zero penalty if you lose.</p>
+            </div>
+            <div class="rounded-2xl p-3.5 bg-slate-900/75 border border-amber-400/30 space-y-1">
+              <div class="font-extrabold text-amber-300 text-sm">🦹 Steal Gamble (1x/game)</div>
+              <p class="text-slate-300 leading-relaxed">Spend your token before locking in. Win the round to <strong>steal +1 pt</strong> from the leader — lose and drop <strong>-1 pt</strong> (never below 0).</p>
+            </div>
+            <div class="rounded-2xl p-3.5 bg-slate-900/75 border border-rose-400/30 space-y-1">
+              <div class="font-extrabold text-rose-300 text-sm">🎯 Crown Bounty</div>
+              <p class="text-slate-300 leading-relaxed">On a <strong>2-win streak</strong> or sitting in 1st? A target is on your crown: anyone who wins the next round gets <strong>+1 bonus pt</strong>.</p>
+            </div>
+            <div class="rounded-2xl p-3.5 bg-slate-900/75 border border-fuchsia-400/30 space-y-1">
+              <div class="font-extrabold text-fuchsia-300 text-sm">🌪️ Chaos Swap (1x/game)</div>
+              <p class="text-slate-300 leading-relaxed">Lowest-scoring player (not the host) can trigger Chaos for <strong>+1 bonus pt</strong> to the round winner — encouraging bold captions.</p>
             </div>
           </div>
         </div>
@@ -337,6 +378,13 @@
         <p class="text-sm text-slate-400">Tap your name to claim your phone controller.</p>
       </div>
       <div id="playerNameButtons" class="grid grid-cols-2 gap-3"></div>
+      <div class="rounded-2xl p-3.5 bg-slate-900/75 border border-slate-700/80 text-xs space-y-1.5">
+        <div class="font-bold text-amber-300">✨ Quick Scoring Guide</div>
+        <p class="text-slate-300">• Base win = <strong>+1 pt</strong></p>
+        <p class="text-slate-300">• <strong>2x Underdog:</strong> Last place (2+ behind) can double a win to <strong>+2 pts</strong> (no risk).</p>
+        <p class="text-slate-300">• <strong>Steal Gamble (1x):</strong> Win to steal <strong>+1 pt</strong> from the leader; lose and drop <strong>-1 pt</strong> (min 0).</p>
+        <p class="text-slate-300">• <strong>Crown Bounty & Chaos Swap:</strong> <strong>+1 bonus pt</strong> when active!</p>
+      </div>
     </div>
 
     <div id="playerLobbyWait" class="hidden glass rounded-3xl p-6 text-center space-y-4 animate-pop">
@@ -402,6 +450,47 @@
         <img id="playerMemeDisplay" src="" alt="Current Meme" class="w-full max-h-56 object-contain rounded-xl mx-auto" />
       </div>
 
+      <!-- Active Round Twists Banner -->
+      <div id="phoneRoundTwistsBanner" class="hidden rounded-2xl p-2.5 bg-rose-500/15 border border-rose-400/40 text-xs text-rose-100 font-semibold text-center"></div>
+
+      <!-- Clear, Obvious Power-Up Toggles Before Locking In -->
+      <div class="rounded-2xl p-3 bg-slate-900/85 border border-slate-700 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">⚡ Scoring Twists (Optional)</span>
+          <span class="text-[10px] text-slate-400">Tap to toggle before lock-in</span>
+        </div>
+
+        <button type="button" id="underdogToggleBtn" class="w-full text-left rounded-xl p-2.5 border transition flex items-start justify-between gap-2 bg-slate-800/70 border-slate-700 text-slate-300">
+          <div>
+            <div class="text-xs font-extrabold text-emerald-300">⚡ 2x Underdog Boost</div>
+            <div id="underdogStatusDesc" class="text-[11px] text-slate-400 leading-snug">
+              Unlocked when you're in last place &amp; 2+ pts behind. Win = +2 pts (no penalty).
+            </div>
+          </div>
+          <span id="underdogPill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-slate-700 text-slate-300 shrink-0">LOCKED</span>
+        </button>
+
+        <button type="button" id="stealToggleBtn" class="w-full text-left rounded-xl p-2.5 border transition flex items-start justify-between gap-2 bg-slate-800/70 border-slate-700 text-slate-300">
+          <div>
+            <div class="text-xs font-extrabold text-amber-300">🦹 Steal Gamble (1 per game)</div>
+            <div id="stealStatusDesc" class="text-[11px] text-slate-400 leading-snug">
+              Win to steal +1 pt from the leader. Lose and you drop -1 pt (never below 0).
+            </div>
+          </div>
+          <span id="stealPill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 shrink-0">READY</span>
+        </button>
+
+        <button type="button" id="chaosBtn" class="hidden w-full text-left rounded-xl p-2.5 border transition flex items-start justify-between gap-2 bg-fuchsia-950/60 border-fuchsia-400/60 text-fuchsia-100">
+          <div>
+            <div class="text-xs font-extrabold text-fuchsia-300">🌪️ Last-Place Chaos Swap (1 per game)</div>
+            <div class="text-[11px] text-fuchsia-200/90 leading-snug">
+              Raise the stakes! Adds +1 bonus point to whoever wins this round.
+            </div>
+          </div>
+          <span id="chaosPill" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-fuchsia-500 text-white shrink-0">TRIGGER</span>
+        </button>
+      </div>
+
       <div id="themeSelectSection" class="space-y-2">
         <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Pick a Caption Theme</h3>
         <div id="themeButtonsGrid" class="grid grid-cols-2 gap-2"></div>
@@ -427,6 +516,7 @@
       <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-3 text-sm text-amber-200 font-semibold italic">
         "<span id="myLockedCaptionText"></span>"
       </div>
+      <p id="myLockedTwistText" class="text-xs text-purple-200 font-semibold"></p>
     </div>
 
     <div id="playerJudgingWaitScreen" class="hidden glass rounded-3xl p-6 text-center space-y-4 border border-amber-400/40 shadow-2xl animate-pop">
@@ -763,6 +853,16 @@
       round: 0,
       joinedPlayers: [],
       scores: Object.fromEntries(PLAYERS.map(p => [p, 0])),
+      winStreak: Object.fromEntries(PLAYERS.map(p => [p, 0])),
+      stealUsed: Object.fromEntries(PLAYERS.map(p => [p, false])),
+      chaosUsed: Object.fromEntries(PLAYERS.map(p => [p, false])),
+      roundTwists: {
+        underdog: {},
+        steal: {},
+        chaosActive: false,
+        chaosBy: null,
+        bountyTarget: null
+      },
       roundHost: null,
       hostRotation: [],
       selectedMeme: null,
@@ -776,6 +876,8 @@
     let myName = null;
     let mySelectedCaption = null;
     let myLockedIn = false;
+    let myWantUnderdog = false;
+    let myWantSteal = false;
     let playerStateSnapshot = null;
     let activeHostFolder = null;
 
@@ -796,6 +898,28 @@
       } catch (_) {
         return null;
       }
+    }
+
+    function isPlayerUnderdogEligible(playerName, scoresMap, joinedList) {
+      if (!playerName || !scoresMap) return false;
+      const pool = joinedList && joinedList.length > 0 ? joinedList : PLAYERS;
+      const vals = pool.map(p => scoresMap[p] || 0);
+      const maxScore = Math.max(...vals);
+      const minScore = Math.min(...vals);
+      const myScore = scoresMap[playerName] || 0;
+      return myScore === minScore && (maxScore - myScore) >= 2;
+    }
+
+    function computeBountyTarget() {
+      const joined = state.joinedPlayers.length > 0 ? state.joinedPlayers : PLAYERS;
+      const streakLeader = joined.find(p => (state.winStreak[p] || 0) >= 2);
+      if (streakLeader) return streakLeader;
+      const maxScore = Math.max(...joined.map(p => state.scores[p] || 0));
+      if (maxScore >= 2) {
+        const leaders = joined.filter(p => (state.scores[p] || 0) === maxScore);
+        if (leaders.length === 1) return leaders[0];
+      }
+      return null;
     }
 
     // Running game timer state
@@ -926,7 +1050,7 @@
         peer.on('connection', (conn) => {
           rawConns.push(conn);
           conn.on('open', () => {
-            conn.send({ type: 'STATE', payload: getPublicStateForClients(null) });
+            conn.send({ type: 'STATE', payload: getPublicStateForClients() });
           });
           conn.on('data', (msg) => handleHostMessage(conn, msg));
           conn.on('close', () => {
@@ -1037,7 +1161,13 @@
           state.submissions = {};
           state.revealedOptions = [];
           state.winner = null;
-          PLAYERS.forEach(p => state.scores[p] = 0);
+          state.roundTwists = { underdog: {}, steal: {}, chaosActive: false, chaosBy: null, bountyTarget: null };
+          PLAYERS.forEach(p => {
+            state.scores[p] = 0;
+            state.winStreak[p] = 0;
+            state.stealUsed[p] = false;
+            state.chaosUsed[p] = false;
+          });
           resetGameTimer();
           renderHost();
           broadcastState();
@@ -1065,6 +1195,10 @@
         round: state.round,
         joinedPlayers: state.joinedPlayers,
         scores: state.scores,
+        winStreak: state.winStreak,
+        stealUsed: state.stealUsed,
+        chaosUsed: state.chaosUsed,
+        roundTwists: state.roundTwists,
         roundHost: state.roundHost,
         selectedMeme: state.selectedMeme,
         lockedPlayers: Object.keys(state.submissions),
@@ -1125,6 +1259,20 @@
         activeHostFolder = null;
         state.phase = 'captioning';
         state.submissions = {};
+        state.roundTwists.underdog = {};
+        state.roundTwists.steal = {};
+        renderHost();
+        broadcastState();
+      }
+
+      if (msg.type === 'TRIGGER_CHAOS' && state.phase === 'captioning') {
+        const p = msg.from;
+        if (!p || p === state.roundHost || state.chaosUsed[p] || state.roundTwists.chaosActive) return;
+        if (!isPlayerUnderdogEligible(p, state.scores, state.joinedPlayers)) return;
+        state.chaosUsed[p] = true;
+        state.roundTwists.chaosActive = true;
+        state.roundTwists.chaosBy = p;
+        showToast(`🌪️ ${p} triggered Chaos Swap (+1 bonus)!`);
         renderHost();
         broadcastState();
       }
@@ -1132,6 +1280,18 @@
       if (msg.type === 'LOCK_CAPTION' && state.phase === 'captioning') {
         if (msg.from === state.roundHost) return;
         state.submissions[msg.from] = msg.caption;
+
+        if (msg.useUnderdog && isPlayerUnderdogEligible(msg.from, state.scores, state.joinedPlayers)) {
+          state.roundTwists.underdog[msg.from] = true;
+        } else {
+          delete state.roundTwists.underdog[msg.from];
+        }
+
+        if (msg.useSteal && !state.stealUsed[msg.from]) {
+          state.stealUsed[msg.from] = true;
+          state.roundTwists.steal[msg.from] = true;
+        }
+
         renderHost();
         broadcastState();
       }
@@ -1140,8 +1300,57 @@
         if (msg.from !== state.roundHost) return;
         const winOpt = state.revealedOptions.find(o => o.id === msg.optionId);
         if (!winOpt) return;
-        state.winner = { playerName: winOpt.playerName, text: winOpt.text, optionId: winOpt.id };
-        state.scores[winOpt.playerName] = (state.scores[winOpt.playerName] || 0) + 1;
+
+        const winnerName = winOpt.playerName;
+        const parts = [];
+
+        // Base + Underdog
+        const isUnderdog = Boolean(state.roundTwists.underdog[winnerName]);
+        const basePts = isUnderdog ? 2 : 1;
+        state.scores[winnerName] = (state.scores[winnerName] || 0) + basePts;
+        parts.push(isUnderdog ? '+2 (2x Underdog!)' : '+1 win');
+
+        // Crown Bounty
+        if (state.roundTwists.bountyTarget && state.roundTwists.bountyTarget !== winnerName) {
+          state.scores[winnerName] += 1;
+          parts.push('+1 Crown Bounty');
+        }
+
+        // Chaos Swap bonus
+        if (state.roundTwists.chaosActive) {
+          state.scores[winnerName] += 1;
+          parts.push('+1 Chaos Bonus');
+        }
+
+        // Steal Gamble resolution for players who spent a Steal token this round
+        const joined = state.joinedPlayers.length > 0 ? state.joinedPlayers : PLAYERS;
+        const maxScore = Math.max(...joined.map(p => state.scores[p] || 0));
+        const leader = joined.find(p => (state.scores[p] || 0) === maxScore && p !== winnerName);
+
+        Object.keys(state.roundTwists.steal).forEach(gambler => {
+          if (gambler === winnerName) {
+            if (leader) {
+              state.scores[leader] = Math.max(0, (state.scores[leader] || 0) - 1);
+              state.scores[gambler] = (state.scores[gambler] || 0) + 1;
+              parts.push(`stole +1 from ${leader}`);
+            }
+          } else {
+            state.scores[gambler] = Math.max(0, (state.scores[gambler] || 0) - 1);
+          }
+        });
+
+        // Streaks
+        PLAYERS.forEach(p => {
+          if (p === winnerName) state.winStreak[p] = (state.winStreak[p] || 0) + 1;
+          else state.winStreak[p] = 0;
+        });
+
+        state.winner = {
+          playerName: winnerName,
+          text: winOpt.text,
+          optionId: winOpt.id,
+          breakdown: parts.join(' • ')
+        };
         state.phase = 'round_over';
         if (typeof confetti === 'function') {
           confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 } });
@@ -1161,6 +1370,13 @@
       state.submissions = {};
       state.revealedOptions = [];
       state.winner = null;
+      state.roundTwists = {
+        underdog: {},
+        steal: {},
+        chaosActive: false,
+        chaosBy: null,
+        bountyTarget: computeBountyTarget()
+      };
 
       if (state.hostRotation.length === 0) {
         state.hostRotation = shuffle([...state.joinedPlayers]);
@@ -1194,6 +1410,8 @@
       lbEl.innerHTML = sorted.map((name, idx) => {
         const joined = state.joinedPlayers.includes(name);
         const isRoundHost = state.roundHost === name && state.phase !== 'lobby';
+        const hasBounty = state.roundTwists.bountyTarget === name && state.phase !== 'lobby';
+        const streak = state.winStreak[name] || 0;
         const score = state.scores[name] || 0;
         const medal = idx === 0 && score > 0 ? '👑' : idx === 1 && score > 0 ? '🥈' : idx === 2 && score > 0 ? '🥉' : `${idx + 1}`;
         return `
@@ -1208,9 +1426,11 @@
               <span class="w-5 text-center font-bold text-amber-300 text-sm">${medal}</span>
               ${avatarImg(name, `w-9 h-9 rounded-full object-cover border-2 ${isRoundHost ? 'border-amber-400' : joined ? 'border-emerald-400/70' : 'border-slate-700'}`)}
               <div>
-                <div class="font-bold text-sm text-white flex items-center gap-1.5">
+                <div class="font-bold text-sm text-white flex items-center gap-1 flex-wrap">
                   ${name}
                   ${isRoundHost ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold">HOST</span>' : ''}
+                  ${hasBounty ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500 text-white font-extrabold">🎯</span>' : ''}
+                  ${streak >= 2 ? `<span class="text-[10px] text-orange-300 font-bold">🔥${streak}</span>` : ''}
                 </div>
                 <div class="text-[10px] ${joined ? 'text-emerald-400' : 'text-slate-500'}">
                   ${joined ? 'Online' : 'Waiting...'}
@@ -1260,6 +1480,22 @@
         document.getElementById('currentRoundHostName').textContent = state.roundHost || '---';
         document.getElementById('waitingHostName').textContent = state.roundHost || 'Host';
 
+        const bountyBadge = document.getElementById('bountyBadge');
+        if (state.roundTwists.bountyTarget) {
+          bountyBadge.textContent = `🎯 Bounty on ${state.roundTwists.bountyTarget} (+1 Bonus)`;
+          bountyBadge.classList.remove('hidden');
+        } else {
+          bountyBadge.classList.add('hidden');
+        }
+
+        const chaosBadge = document.getElementById('chaosBadge');
+        if (state.roundTwists.chaosActive) {
+          chaosBadge.textContent = `🌪️ Chaos by ${state.roundTwists.chaosBy} (+1 Bonus)`;
+          chaosBadge.classList.remove('hidden');
+        } else {
+          chaosBadge.classList.add('hidden');
+        }
+
         const phaseLabels = {
           picking_meme: 'Host Picking Meme',
           captioning: 'Secret Captioning',
@@ -1297,17 +1533,24 @@
             const lockGrid = document.getElementById('lockInStatusGrid');
             lockGrid.innerHTML = nonHosts.map(name => {
               const locked = Boolean(state.submissions[name]);
+              const isDog = Boolean(state.roundTwists.underdog[name]);
+              const isSteal = Boolean(state.roundTwists.steal[name]);
               return `
                 <div class="rounded-2xl p-3 border flex items-center justify-between gap-2 ${
                   locked
                     ? 'bg-emerald-500/15 border-emerald-400/70 text-emerald-200'
                     : 'bg-slate-900/70 border-slate-700 text-slate-400'
                 }">
-                  <div class="flex items-center gap-2.5">
-                    ${avatarImg(name, `w-9 h-9 rounded-full object-cover border-2 ${locked ? 'border-emerald-400' : 'border-slate-600'}`)}
-                    <span class="font-bold text-sm">${name}</span>
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    ${avatarImg(name, `w-9 h-9 rounded-full object-cover border-2 shrink-0 ${locked ? 'border-emerald-400' : 'border-slate-600'}`)}
+                    <div class="truncate">
+                      <div class="font-bold text-sm truncate">${name}</div>
+                      <div class="text-[10px] text-amber-300 font-bold">
+                        ${isDog ? '⚡2x ' : ''}${isSteal ? '🦹Steal' : ''}
+                      </div>
+                    </div>
                   </div>
-                  <span class="text-[11px] font-extrabold uppercase">${locked ? '🔒 Locked' : 'Thinking...'}</span>
+                  <span class="text-[11px] font-extrabold uppercase shrink-0">${locked ? '🔒 Locked' : 'Thinking...'}</span>
                 </div>
               `;
             }).join('');
@@ -1339,6 +1582,7 @@
             if (isOver && state.winner) {
               winBanner.classList.remove('hidden');
               document.getElementById('winnerPlayerName').textContent = state.winner.playerName;
+              document.getElementById('winnerPointsBreakdown').textContent = state.winner.breakdown || '+1 point awarded!';
               nextBtn.classList.remove('hidden');
             } else {
               winBanner.classList.add('hidden');
@@ -1423,6 +1667,8 @@
               if (playerStateSnapshot.round !== prevRound) {
                 mySelectedCaption = null;
                 myLockedIn = false;
+                myWantUnderdog = false;
+                myWantSteal = false;
                 activeHostFolder = null;
               }
               if (playerStateSnapshot.phase !== prevPhase && playerStateSnapshot.phase === 'picking_meme') {
@@ -1454,6 +1700,8 @@
         myName = null;
         mySelectedCaption = null;
         myLockedIn = false;
+        myWantUnderdog = false;
+        myWantSteal = false;
         activeHostFolder = null;
         savePlayerName(null);
         document.getElementById('playerIdentityBadge').classList.add('hidden');
@@ -1486,6 +1734,35 @@
         }
       };
 
+      document.getElementById('underdogToggleBtn').onclick = () => {
+        const s = playerStateSnapshot;
+        if (!s || !isPlayerUnderdogEligible(myName, s.scores, s.joinedPlayers)) {
+          showToast('2x Underdog is only for last place (2+ pts behind).');
+          return;
+        }
+        myWantUnderdog = !myWantUnderdog;
+        renderPlayer();
+      };
+
+      document.getElementById('stealToggleBtn').onclick = () => {
+        const s = playerStateSnapshot;
+        if (!s || (s.stealUsed && s.stealUsed[myName])) {
+          showToast('You already used your Steal Gamble this game!');
+          return;
+        }
+        myWantSteal = !myWantSteal;
+        renderPlayer();
+      };
+
+      document.getElementById('chaosBtn').onclick = () => {
+        const s = playerStateSnapshot;
+        if (!s || !hostConn || !hostConn.open) return;
+        if (s.chaosUsed && s.chaosUsed[myName]) return;
+        if (s.roundTwists && s.roundTwists.chaosActive) return;
+        hostConn.send({ type: 'TRIGGER_CHAOS', from: myName });
+        showToast('🌪️ Chaos Swap triggered!');
+      };
+
       renderThemeButtons();
       document.getElementById('backToFoldersBtn').onclick = () => {
         activeHostFolder = null;
@@ -1500,7 +1777,13 @@
       document.getElementById('lockInBtn').onclick = () => {
         if (!mySelectedCaption || !hostConn || !hostConn.open) return;
         myLockedIn = true;
-        hostConn.send({ type: 'LOCK_CAPTION', from: myName, caption: mySelectedCaption });
+        hostConn.send({
+          type: 'LOCK_CAPTION',
+          from: myName,
+          caption: mySelectedCaption,
+          useUnderdog: myWantUnderdog,
+          useSteal: myWantSteal
+        });
         renderPlayer();
       };
 
@@ -1697,7 +1980,8 @@
         const didIWin = s.winner && s.winner.playerName === myName;
         document.getElementById('phoneRoundResultIcon').textContent = didIWin ? '🏆' : '🎉';
         document.getElementById('phoneRoundResultTitle').textContent = didIWin ? 'You Won This Round!' : `${s.winner?.playerName || 'Someone'} Won!`;
-        document.getElementById('phoneRoundResultMsg').textContent = s.winner ? `"${s.winner.text}"` : '';
+        const extra = s.winner && s.winner.breakdown ? ` (${s.winner.breakdown})` : '';
+        document.getElementById('phoneRoundResultMsg').textContent = s.winner ? `"${s.winner.text}"${extra}` : '';
         return;
       }
 
@@ -1759,6 +2043,10 @@
         } else if (myLockedIn || (s.lockedPlayers && s.lockedPlayers.includes(myName))) {
           document.getElementById('playerLockedScreen').classList.remove('hidden');
           document.getElementById('myLockedCaptionText').textContent = mySelectedCaption || 'Locked in!';
+          const twistBadges = [];
+          if (myWantUnderdog) twistBadges.push('⚡ 2x Underdog Armed');
+          if (myWantSteal) twistBadges.push('🦹 Steal Gamble Armed');
+          document.getElementById('myLockedTwistText').textContent = twistBadges.join(' • ');
         } else {
           document.getElementById('playerCaptionScreen').classList.remove('hidden');
           const img = document.getElementById('playerMemeDisplay');
@@ -1767,6 +2055,69 @@
             img.src = makeFallbackImage(s.selectedMeme.player, s.selectedMeme.num);
           };
           img.src = s.selectedMeme.src;
+
+          // Active round banners
+          const twistsBanner = document.getElementById('phoneRoundTwistsBanner');
+          const activeMsgs = [];
+          if (s.roundTwists && s.roundTwists.bountyTarget) {
+            activeMsgs.push(`🎯 Bounty on ${s.roundTwists.bountyTarget} (+1 bonus)`);
+          }
+          if (s.roundTwists && s.roundTwists.chaosActive) {
+            activeMsgs.push(`🌪️ Chaos Swap active (+1 bonus)`);
+          }
+          if (activeMsgs.length > 0) {
+            twistsBanner.textContent = activeMsgs.join(' • ');
+            twistsBanner.classList.remove('hidden');
+          } else {
+            twistsBanner.classList.add('hidden');
+          }
+
+          // Underdog button state
+          const dogBtn = document.getElementById('underdogToggleBtn');
+          const dogPill = document.getElementById('underdogPill');
+          const dogEligible = isPlayerUnderdogEligible(myName, s.scores, s.joinedPlayers);
+          if (!dogEligible) myWantUnderdog = false;
+          dogBtn.className = `w-full text-left rounded-xl p-2.5 border transition flex items-start justify-between gap-2 ${
+            myWantUnderdog
+              ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
+              : dogEligible
+                ? 'bg-slate-800 border-emerald-400/50 text-slate-200 hover:bg-slate-700'
+                : 'bg-slate-900/60 border-slate-800 text-slate-500 opacity-75'
+          }`;
+          dogPill.textContent = myWantUnderdog ? 'ACTIVE 2x' : dogEligible ? 'ENABLE' : 'LOCKED';
+          dogPill.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+            myWantUnderdog ? 'bg-emerald-400 text-slate-950' : dogEligible ? 'bg-emerald-500/25 text-emerald-200' : 'bg-slate-800 text-slate-400'
+          }`;
+
+          // Steal button state
+          const stealBtn = document.getElementById('stealToggleBtn');
+          const stealPill = document.getElementById('stealPill');
+          const stealAlreadyUsed = Boolean(s.stealUsed && s.stealUsed[myName]);
+          if (stealAlreadyUsed) myWantSteal = false;
+          stealBtn.className = `w-full text-left rounded-xl p-2.5 border transition flex items-start justify-between gap-2 ${
+            myWantSteal
+              ? 'bg-amber-400/20 border-amber-400 text-amber-100'
+              : stealAlreadyUsed
+                ? 'bg-slate-900/60 border-slate-800 text-slate-500 opacity-65'
+                : 'bg-slate-800 border-amber-400/40 text-slate-200 hover:bg-slate-700'
+          }`;
+          stealPill.textContent = myWantSteal ? 'ARMED' : stealAlreadyUsed ? 'USED' : 'READY';
+          stealPill.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+            myWantSteal ? 'bg-amber-400 text-slate-950' : stealAlreadyUsed ? 'bg-slate-800 text-slate-500' : 'bg-amber-400/20 text-amber-200'
+          }`;
+
+          // Chaos button state (only for eligible last-place player when not yet active/used)
+          const chaosBtn = document.getElementById('chaosBtn');
+          const chaosPill = document.getElementById('chaosPill');
+          const chaosUsedByMe = Boolean(s.chaosUsed && s.chaosUsed[myName]);
+          const chaosActive = Boolean(s.roundTwists && s.roundTwists.chaosActive);
+          if (dogEligible && !chaosUsedByMe && !chaosActive) {
+            chaosBtn.classList.remove('hidden');
+            chaosPill.textContent = 'TRIGGER';
+          } else {
+            chaosBtn.classList.add('hidden');
+          }
+
           document.getElementById('lockInBtn').disabled = !mySelectedCaption;
         }
       }
