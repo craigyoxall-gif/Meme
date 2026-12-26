@@ -470,6 +470,7 @@
     let selectedCaption = null;
     let targetLockedUntil = 0;
     let memeLockedUntil = 0;
+    let memePickerReadyAt = 0;
     let lastFolderTapAt = 0;
     let lastMemeTapAt = 0;
     let timerSeconds = 0;
@@ -788,6 +789,7 @@
       if (el) el.classList.add('folder-picked');
       targetLockedUntil = Date.now() + 4000;
       memeLockedUntil = Date.now() + 4000;
+      memePickerReadyAt = Date.now() + 450;
       state.targetPersonId = targetId;
       state.memeIndex = null;
       state.phase = 'picking_meme';
@@ -918,7 +920,7 @@
         document.getElementById('hostRoundSubtitle').textContent = `Target: ${targetName} • Phase: ${state.phase}`;
 
         const showcase = document.getElementById('hostMemeShowcase');
-        if (state.memeIndex) {
+        if (state.phase !== 'picking_meme' && state.memeIndex) {
           showcase.classList.remove('hidden');
           const candidates = getMemeCandidates(state.targetPersonId, state.memeIndex);
           const memeImg = document.getElementById('hostMemeImg');
@@ -1149,12 +1151,11 @@
         const btn = ev.target.closest('button[data-target-id]');
         if (!btn || btn.disabled) return;
         const now = Date.now();
-        if (now - lastFolderTapAt < 250) return;
+        if (now - lastFolderTapAt < 300) return;
         lastFolderTapAt = now;
         ev.preventDefault();
         pickTargetPerson(btn.dataset.targetId, btn);
       };
-      picker.addEventListener('pointerup', handlePickerTap);
       picker.addEventListener('click', handlePickerTap);
 
       const memeGrid = document.getElementById('phoneMemePickerGrid');
@@ -1162,12 +1163,11 @@
         const btn = ev.target.closest('button[data-meme-index]');
         if (!btn || btn.disabled) return;
         const now = Date.now();
-        if (now - lastMemeTapAt < 250) return;
+        if (now < memePickerReadyAt || now - lastMemeTapAt < 300) return;
         lastMemeTapAt = now;
         ev.preventDefault();
         pickMemeImage(btn.dataset.memeIndex);
       };
-      memeGrid.addEventListener('pointerup', handleMemeTap);
       memeGrid.addEventListener('click', handleMemeTap);
 
       const colors = ['#ef4444', '#22c55e', '#f59e0b', '#38bdf8', '#f472b6'];
