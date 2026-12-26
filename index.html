@@ -347,6 +347,12 @@
                   <h3 class="text-xl font-bold text-white">🔒 Players Locking In Answers</h3>
                   <p class="text-sm text-slate-400">Answers stay completely secret until you click Send answers to host!</p>
                   <div id="lockInStatusGrid" class="grid grid-cols-2 gap-3"></div>
+                  <div id="slowPlayerBanterBox" class="hidden rounded-2xl p-3.5 bg-amber-500/15 border border-amber-400/50 space-y-2 animate-pop">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                      <span>⏰</span> Hurry Up Banter
+                    </div>
+                    <div id="slowPlayerBanterList" class="space-y-1.5 text-sm text-amber-100 font-medium"></div>
+                  </div>
                   <button id="revealAnswersBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white font-extrabold text-lg shadow-xl hover:brightness-110 transition">
                     Send answers to host
                   </button>
@@ -676,6 +682,62 @@
 
   <script>
     const PLAYERS = ['Craig', 'Vickie', 'Olivia', 'Darcy', 'Rose', 'Steve', 'James', 'Lisa'];
+
+    const SLOW_PLAYER_BANTER = {
+      Craig: [
+        { seconds: 150, text: 'Craig has raised a ticket with himself and is awaiting a response.' },
+        { seconds: 180, text: 'System failure: Craig has stopped responding. Force quit?' }
+      ],
+      Vickie: [
+        { seconds: 60,  text: 'Vickie is giving this answer a very respectful pause.' },
+        { seconds: 90,  text: 'Take your time, Vickie. Your clients never rush either.' },
+        { seconds: 120, text: 'We are gathered here today to wait for Vickie.' },
+        { seconds: 150, text: "Vickie's answer is sadly no longer expected." },
+        { seconds: 180, text: 'Here lies this round. It died waiting for Vickie.' }
+      ],
+      Olivia: [
+        { seconds: 60,  text: 'Olivia is just finishing her gossip.' },
+        { seconds: 90,  text: 'This is taking longer than a full head of highlights.' },
+        { seconds: 120, text: 'Olivia, are you going anywhere nice? Like to your answer?' },
+        { seconds: 150, text: 'The colour has developed, rinsed and grown out. Still waiting.' },
+        { seconds: 180, text: "Olivia's next available appointment to answer is in March." }
+      ],
+      Darcy: [
+        { seconds: 60,  text: 'Darcy is conducting further research.' },
+        { seconds: 90,  text: 'Darcy is analysing how the media represents this question.' },
+        { seconds: 120, text: 'This is not an A level essay, Darcy. One answer will do.' },
+        { seconds: 150, text: 'Sociologists are now studying why Darcy takes so long.' },
+        { seconds: 180, text: 'Coursework deadline passed. Darcy has asked for an extension.' }
+      ],
+      Rose: [
+        { seconds: 60,  text: "One is still considering one's answer." },
+        { seconds: 90,  text: 'Her Ladyship will not be rushed, darling.' },
+        { seconds: 120, text: 'Nanna is waiting for the butler to press the button.' },
+        { seconds: 150, text: 'The posh voice has slipped. Come ON, Rose!' },
+        { seconds: 180, text: 'Even the King has answered by now, Nanna.' }
+      ],
+      Steve: [
+        { seconds: 60,  text: 'Grampy is just telling a quick war story.' },
+        { seconds: 90,  text: 'During the war, this would have been answered by now.' },
+        { seconds: 120, text: 'All hands on deck: Grampy has drifted off course.' },
+        { seconds: 150, text: 'Man overboard! Somebody check Grampy is still awake.' },
+        { seconds: 180, text: 'Abandon ship! Grampy has gone for a nap.' }
+      ],
+      James: [
+        { seconds: 60,  text: 'James is checking the question for a pulse.' },
+        { seconds: 90,  text: 'Nurse! This answer needs urgent attention.' },
+        { seconds: 120, text: 'James is running on NHS time. You will be seen shortly.' },
+        { seconds: 150, text: "The suspense is raising everyone's heart rate, James. Fix it." },
+        { seconds: 180, text: 'Clear! Somebody shock James into answering.' }
+      ],
+      Lisa: [
+        { seconds: 60,  text: "Lisa says she'll be two minutes. Salon minutes." },
+        { seconds: 90,  text: 'Put the gossip down, Lisa, and pick an answer.' },
+        { seconds: 120, text: 'Lisa is trimming a few words off her answer.' },
+        { seconds: 150, text: "Roots have grown back while we've been waiting." },
+        { seconds: 180, text: "Lisa, we're closing the salon with you still in it." }
+      ]
+    };
 
     const IMAGE_BASE_PATH = '';
     const MEME_IMAGE_BASE_URL = 'https://raw.githubusercontent.com/craigyoxall-gif/Meme/main/';
@@ -1185,6 +1247,66 @@
       winner: null
     };
 
+    // Slow-player banter timer (runs on host during 'captioning' phase)
+    let captioningStartTime = null;
+    let banterInterval = null;
+
+    function updateSlowPlayerBanter() {
+      const box = document.getElementById('slowPlayerBanterBox');
+      const list = document.getElementById('slowPlayerBanterList');
+      if (!box || !list) return;
+
+      if (state.phase !== 'captioning' || !captioningStartTime) {
+        box.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      const elapsedSec = Math.floor((Date.now() - captioningStartTime) / 1000);
+      const waitingPlayers = state.joinedPlayers.filter(p => p !== state.roundHost && !state.submissions[p]);
+      const messages = [];
+
+      waitingPlayers.forEach(p => {
+        const entries = SLOW_PLAYER_BANTER[p] || [];
+        let matched = null;
+        for (const e of entries) {
+          if (elapsedSec >= e.seconds) matched = e;
+        }
+        if (matched) {
+          messages.push(`
+            <div class="flex items-start gap-2 rounded-xl bg-slate-950/60 border border-amber-400/25 px-3 py-2">
+              <span class="text-amber-300 font-bold shrink-0">⏳</span>
+              <span>${matched.text}</span>
+            </div>
+          `);
+        }
+      });
+
+      if (messages.length > 0) {
+        list.innerHTML = messages.join('');
+        box.classList.remove('hidden');
+      } else {
+        box.classList.add('hidden');
+        list.innerHTML = '';
+      }
+    }
+
+    function startCaptioningBanterTimer() {
+      stopCaptioningBanterTimer();
+      captioningStartTime = Date.now();
+      banterInterval = setInterval(updateSlowPlayerBanter, 1000);
+      updateSlowPlayerBanter();
+    }
+
+    function stopCaptioningBanterTimer() {
+      if (banterInterval) {
+        clearInterval(banterInterval);
+        banterInterval = null;
+      }
+      captioningStartTime = null;
+      updateSlowPlayerBanter();
+    }
+
     // Player-side local state
     let hostConn = null;
     let myName = null;
@@ -1522,6 +1644,7 @@
           });
           state.leaderRounds = 0;
           state.currentLeader = null;
+          stopCaptioningBanterTimer();
           resetGameTimer();
           renderHost();
           broadcastState();
@@ -1652,6 +1775,7 @@
         state.submissions = {};
         state.roundTwists.underdog = {};
         state.roundTwists.steal = {};
+        startCaptioningBanterTimer();
         renderHost();
         broadcastState();
       }
@@ -1691,6 +1815,7 @@
           state.roundTwists.steal[msg.from] = true;
         }
 
+        updateSlowPlayerBanter();
         renderHost();
         broadcastState();
       }
@@ -1799,6 +1924,7 @@
           metrics
         };
         state.phase = 'round_over';
+        stopCaptioningBanterTimer();
         if (typeof confetti === 'function') {
           confetti({ particleCount: 140, spread: 80, origin: { y: 0.6 } });
         }
@@ -1812,6 +1938,7 @@
         state.joinedPlayers.push('Craig', 'Vickie');
       }
       startGameTimer();
+      stopCaptioningBanterTimer();
       state.round += 1;
       state.selectedMeme = null;
       state.submissions = {};
@@ -1841,6 +1968,7 @@
         showToast('No answers locked in yet!');
         return;
       }
+      stopCaptioningBanterTimer();
       state.revealedOptions = shuffle(entries.map(([playerName, text], idx) => ({
         id: `opt_${Date.now()}_${idx}`,
         text,
@@ -2012,6 +2140,7 @@
                 </div>
               `;
             }).join('');
+            updateSlowPlayerBanter();
           } else {
             lockPanel.classList.add('hidden');
             revealPanel.classList.remove('hidden');
