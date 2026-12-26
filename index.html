@@ -668,65 +668,21 @@
           renderAll();
         }
       } else if (msg.type === 'PICK_MEME' && role === 'host') {
-    function connectPhoneToHost() {
-      try {
-        if (!peer || peer.destroyed) {
-          peer = new Peer(undefined, { debug: 0 });
-        }
-        peer.off('open');
-        peer.off('error');
-        peer.on('open', () => {
-          try {
-            hostConn = peer.connect('yoxalls2026-' + roomCode, { reliable: true });
-            hostConn.on('open', () => {
-              setStatus('Connected to host');
-              if (myPlayerId) sendClaimWithRetry(myPlayerId);
-            });
-            hostConn.on('data', (msg) => handleIncomingMessage(msg));
-            hostConn.on('close', () => {
-              hostConn = null;
-              if (myPlayerId) sendClaimWithRetry(myPlayerId);
-            });
-            hostConn.on('error', () => {
-              hostConn = null;
-            });
-          } catch (_) {
-            hostConn = null;
-          }
-        });
-        peer.on('error', () => {
-          // Keep local sign-in responsive even if PeerJS cannot reach broker
-          setStatus('Phone offline/local mode — signed in locally');
-        });
-      } catch (_) {
-        setStatus('Phone offline/local mode — signed in locally');
-      }
-    }
-
-    function sendClaimWithRetry(playerId) {
-      clearInterval(claimRetryTimer);
-      let attempts = 0;
-      const sendNow = () => {
-        attempts += 1;
-        if (role !== 'phone' || !myPlayerId) {
-          clearInterval(claimRetryTimer);
-          return;
-        }
-        if (hostConn && hostConn.open) {
-          try {
-            hostConn.send({ type: 'CLAIM_PLAYER', playerId });
-          } catch (_) {}
-        } else if (attempts === 1 || attempts % 3 === 0) {
-          connectPhoneToHost();
-        }
-      };
-      sendNow();
-      claimRetryTimer = setInterval(sendNow, 2000);
-    }
         if (myPlayerId) state.signedIn[myPlayerId] = true;
         renderAll();
       } else if (msg.type === 'CLAIM_ACK' && role === 'phone') {
         clearInterval(claimRetryTimer);
+      } else if (msg.type === 'ROOM_RESET') {
+        state = Object.assign(defaultState(), msg.state || {});
+        myPlayerId = null;
+        activeFolderId = null;
+        selectedTheme = null;
+        selectedPhrase = null;
+        try { localStorage.removeItem('yoxalls_player_' + roomCode); } catch (_) {}
+        renderAll();
+      } else if (msg.type === 'STATE_SYNC') {
+        state = Object.assign(defaultState(), msg.state || {});
+        renderAll();
       }
     }
 
@@ -741,11 +697,6 @@
       selectedTheme = null;
       selectedPhrase = null;
       saveState();
-
-      // Switch to phone view immediately if someone tapped while in another view
-      if (role === 'host' && urlParams.get('role') === 'phone') {
-        switchRole('phone');
-      }
 
       if (role === 'host') {
         broadcastState();
@@ -1087,39 +1038,15 @@
             </div>
           </button>
         `).join('');
-        rosterGrid.querySelectorAll('.phone-claim-btn').forEach(btn => {
-          btn.addEventListener('click', (e) => {
+        if (!rosterGrid.dataset.boundClaim) {
+          rosterGrid.dataset.boundClaim = '1';
+          rosterGrid.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-player-id]');
+            if (!btn) return;
             e.preventDefault();
-            e.stopPropagation();
             const pid = btn.getAttribute('data-player-id');
             claimPlayer(pid);
           });
-        });
-        return;
-      }
-
-      const me = FAMILY.find(p => p.id === myPlayerId);
-      badge.textContent = `Signed in: ${me ? me.name : myPlayerId}`;
-
-      if (state.phase === 'picking_meme' && myPlayerId === state.roundHostId) {
-        folderView.classList.remove('hidden');
-        const eligible = FAMILY.filter(p => p.id !== state.roundHostId);
-        document.getElementById('phoneFolderGrid').innerHTML = eligible.map(p => `
-          <button onclick="selectHostFolder('${p.id}')" class="p-3.5 rounded-2xl border text-left ${activeFolderId === p.id ? 'bg-amber-400/20 border-amber-300' : 'bg-slate-950/75 border-slate-700'}">
-            <div class="font-black text-sm text-white">📁 ${p.name}</div>
-          </button>
-        `).join('');
-        const memeGrid = document.getElementById('phoneMemeGrid');
-        if (activeFolderId) {
-          memeGrid.classList.remove('hidden');
-          memeGrid.innerHTML = Array.from({ length: 10 }, (_, i) => i + 1).map(num => `
-            <button onclick="selectMeme('${activeFolderId}', ${num})" class="rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
-              <img src="${getMemeUrl(activeFolderId, num)}" onerror="this.src='${makeFallbackSvg(activeFolderId + ' #' + num)}'" class="w-full h-24 object-cover" />
-              <div class="text-[10px] py-1 text-slate-300 font-bold">#${num}</div>
-            </button>
-          `).join('');
-        } else {
-          memeGrid.classList.add('hidden');
         }
         return;
       }
