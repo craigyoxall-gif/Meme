@@ -64,11 +64,9 @@
   </style>
 </head>
 <body class="relative">
-  <!-- Festive top lights -->
   <div id="festiveLights" class="lights-wire relative z-20"></div>
 
   <div class="relative z-10 max-w-7xl mx-auto px-4 py-4 space-y-4">
-    <!-- Top Banner & Controls -->
     <header class="glass-card p-3 sm:p-4 space-y-3">
       <div class="w-full h-36 sm:h-48 md:h-52 rounded-xl bg-slate-950/70 border border-white/10 flex items-center justify-center overflow-hidden relative">
         <img
@@ -100,9 +98,7 @@
       </div>
     </header>
 
-    <!-- HOST VIEW -->
     <main id="hostView" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-      <!-- Left Column: Lobby + Scoring -->
       <div class="lg:col-span-8 flex flex-col gap-4">
         <section class="glass-card p-5 flex-1 flex flex-col">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -119,7 +115,6 @@
 
           <div id="lobbyRoster" class="grid grid-cols-2 sm:grid-cols-3 gap-3 flex-1"></div>
 
-          <!-- Active Round Stage on Host -->
           <div id="hostRoundStage" class="mt-4 p-4 rounded-2xl bg-slate-950/70 border border-white/10 hidden">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
               <div class="text-sm font-bold text-amber-300" id="hostRoundTitle">Round 1</div>
@@ -155,7 +150,6 @@
         </section>
       </div>
 
-      <!-- Right Column: Leaderboard + Always-On QR -->
       <aside class="lg:col-span-4 glass-card p-5 flex flex-col justify-between gap-5">
         <div>
           <div class="flex items-center justify-between mb-3">
@@ -178,7 +172,6 @@
       </aside>
     </main>
 
-    <!-- PHONE VIEW -->
     <main id="phoneView" class="hidden space-y-4">
       <div class="glass-card p-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
@@ -188,13 +181,11 @@
         <button id="switchIdentityBtn" onclick="switchPlayerIdentity()" class="hidden px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-xs font-semibold">Switch Player</button>
       </div>
 
-      <!-- Step 1: Claim Player -->
       <section id="phoneJoinView" class="glass-card p-5 space-y-3">
         <div class="text-lg font-black">Tap your name to join</div>
         <div id="phoneRosterGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
       </section>
 
-      <!-- Step 2: Folder Picker (Round Host picks target, others can also open folders) -->
       <section id="phoneFolderView" class="glass-card p-5 hidden space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -206,7 +197,6 @@
         <div id="phoneFolderPicker" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
       </section>
 
-      <!-- Step 3: Caption Picker -->
       <section id="phoneCaptionView" class="glass-card p-5 hidden space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div>
@@ -220,7 +210,6 @@
         <div id="captionSubmittedBanner" class="hidden p-3 rounded-xl bg-emerald-950/70 border border-emerald-400/40 text-emerald-200 text-sm font-semibold"></div>
       </section>
 
-      <!-- Step 4: Judging View -->
       <section id="phoneJudgingView" class="glass-card p-5 hidden space-y-3">
         <h2 class="text-xl font-black text-amber-300">🏆 Judge the Round</h2>
         <p class="text-xs text-slate-300">Tap the winning caption to award points and start the next round.</p>
@@ -286,7 +275,6 @@
     }
 
     const urlParams = new URLSearchParams(window.location.search);
-    const hasExplicitRoom = urlParams.has('room');
     const requestedRole = urlParams.get('role');
     let roomCode = (urlParams.get('room') || generateRoomCode()).toUpperCase();
     let role = requestedRole === 'phone' ? 'phone' : 'host';
@@ -304,13 +292,13 @@
       return {
         roomCode,
         round: 0,
-        phase: 'lobby', // lobby | picking_target | picking_captions | judging
-        hostPlayerId: 'craig',
+        phase: 'lobby',
+        hostPlayerId: null,
         targetPersonId: null,
         scores,
         signedIn,
         streaks,
-        submissions: {}, // playerId -> { playerId, folderId, caption }
+        submissions: {},
         winnerId: null
       };
     }
@@ -346,7 +334,6 @@
     let timerSeconds = 0;
     let timerInterval = null;
 
-    // Sync channels
     const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('yoxalls_2026_sync') : null;
     let peer = null;
     let hostConn = null;
@@ -407,11 +394,21 @@
       } else if (msg.type === 'STATE_SYNC' && msg.state) {
         const now = Date.now();
         const incoming = msg.state;
-        if (now < targetLockedUntil && state.targetPersonId) {
-          incoming.targetPersonId = state.targetPersonId;
-          incoming.phase = 'picking_captions';
+        if (role === 'phone') {
+          if (now < targetLockedUntil && state.targetPersonId) {
+            incoming.targetPersonId = state.targetPersonId;
+            incoming.phase = 'picking_captions';
+          }
+          state = Object.assign(defaultState(), incoming);
+        } else {
+          state.round = incoming.round ?? state.round;
+          state.phase = incoming.phase ?? state.phase;
+          state.hostPlayerId = incoming.hostPlayerId ?? state.hostPlayerId;
+          state.targetPersonId = incoming.targetPersonId ?? state.targetPersonId;
+          state.submissions = Object.assign({}, state.submissions, incoming.submissions || {});
+          state.winnerId = incoming.winnerId ?? state.winnerId;
+          saveState();
         }
-        state = Object.assign(defaultState(), incoming);
         renderAll();
       }
     }
@@ -435,9 +432,7 @@
           });
           conn.on('data', (data) => handleIncomingMessage(data));
         });
-        peer.on('error', () => {
-          // Sandboxed previews or blocked WebSockets fall back cleanly to BroadcastChannel
-        });
+        peer.on('error', () => {});
       } catch (_) {}
     }
 
@@ -609,7 +604,7 @@
 
     function pickTargetPerson(targetId, el) {
       if (!targetId) return;
-      if (targetId === state.hostPlayerId) return; // Host cannot pick themselves
+      if (state.round > 0 && targetId === state.hostPlayerId) return;
       if (el) el.classList.add('folder-picked');
       targetLockedUntil = Date.now() + 3000;
       state.targetPersonId = targetId;
@@ -763,7 +758,7 @@
       badge.textContent = `Signed in as ${me.name}`;
       switchBtn.classList.remove('hidden');
 
-      if (state.phase === 'judging' && state.hostPlayerId === me.id) {
+      if (state.phase === 'judging' && state.round > 0 && state.hostPlayerId === me.id) {
         judgingView.classList.remove('hidden');
         const subs = Object.values(state.submissions || {});
         document.getElementById('phoneJudgingList').innerHTML = subs.length
@@ -787,9 +782,9 @@
       }
 
       folderView.classList.remove('hidden');
-      const isRoundHost = state.hostPlayerId === me.id;
+      const isRoundHost = state.round > 0 && state.hostPlayerId === me.id;
       const hostName = FAMILY.find(p => p.id === state.hostPlayerId)?.name || 'Host';
-      document.getElementById('roundHostPill').textContent = isRoundHost ? 'You are Round Host' : `Host: ${hostName}`;
+      document.getElementById('roundHostPill').textContent = isRoundHost ? 'You are Round Host' : (state.round > 0 ? `Host: ${hostName}` : 'Lobby Preview');
 
       const picker = document.getElementById('phoneFolderPicker');
       const folderItems = [
@@ -846,7 +841,6 @@
       }
     }
 
-    // Delegated tap handling for phone folder picker
     document.addEventListener('DOMContentLoaded', () => {
       const picker = document.getElementById('phoneFolderPicker');
       const handlePickerTap = (ev) => {
@@ -865,7 +859,6 @@
       picker.addEventListener('pointerup', handlePickerTap);
       picker.addEventListener('click', handlePickerTap);
 
-      // Festive lights & snow
       const colors = ['#ef4444', '#22c55e', '#f59e0b', '#38bdf8', '#f472b6'];
       const lightsEl = document.getElementById('festiveLights');
       for (let i = 0; i < 28; i++) {
