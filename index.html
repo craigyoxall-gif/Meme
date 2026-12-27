@@ -69,6 +69,11 @@
     }
     .splash-meme-a { animation: splashFloatA 3.4s ease-in-out infinite; }
     .splash-meme-b { animation: splashFloatB 3.8s ease-in-out infinite; }
+    @keyframes cloudYellPulse {
+      0%, 100% { transform: scale(1) rotate(-2deg); opacity: 0.92; }
+      50% { transform: scale(1.06) rotate(2deg); opacity: 1; }
+    }
+    .splash-yell-text { animation: cloudYellPulse 2.6s ease-in-out infinite; }
     #splashScreen {
       transition: opacity 0.45s ease-out, visibility 0.45s ease-out;
     }
@@ -1804,35 +1809,60 @@
       if (!splash || !memeLayer || !bar) return;
 
       const slots = [
-        { pos: 'top-6 left-6 sm:top-10 sm:left-12', anim: 'splash-meme-a', delay: '0s' },
-        { pos: 'top-6 right-6 sm:top-10 sm:right-12', anim: 'splash-meme-b', delay: '0.35s' },
-        { pos: 'bottom-6 left-6 sm:bottom-10 sm:left-12', anim: 'splash-meme-b', delay: '0.7s' },
-        { pos: 'bottom-6 right-6 sm:bottom-10 sm:right-12', anim: 'splash-meme-a', delay: '1.05s' }
+        { name: 'Rose',   file: 'rosememe3.jpg',   pos: 'top-6 left-6 sm:top-10 sm:left-12',      anim: 'splash-meme-a', delay: '0s',    num: 3 },
+        { name: 'Olivia', file: 'oliviameme9.jpg', pos: 'top-6 right-6 sm:top-10 sm:right-12',    anim: 'splash-meme-b', delay: '0.35s', num: 9 },
+        { name: 'Craig',  file: 'craigmeme3.jpg',  pos: 'bottom-6 left-6 sm:bottom-10 sm:left-12', anim: 'splash-meme-b', delay: '0.7s',  num: 3 },
+        { name: 'Darcy',  file: 'darcymeme2.jpg',  pos: 'bottom-6 right-6 sm:bottom-10 sm:right-12', anim: 'splash-meme-a', delay: '1.05s', num: 2 }
       ];
-      const samplePlayers = shuffle([...PLAYERS]).slice(0, 4);
-      memeLayer.innerHTML = slots.map((slot, i) => {
-        const p = samplePlayers[i];
-        const num = Math.floor(Math.random() * 10) + 1;
-        const src = getMemeFilename(p, num);
-        const fallback = makeFallbackImage(p, num);
+
+      const steveBgSrc = `${MEME_IMAGE_BASE_URL}stevememe4.jpg`;
+      const steveBgFallback = makeFallbackImage('Steve', 4);
+
+      const bgHtml = `
+        <div class="absolute inset-0 flex items-center justify-center overflow-hidden">
+          <img src="${steveBgSrc}" alt="Steve meme 4" class="w-full h-full object-cover opacity-25 scale-105" onerror="this.onerror=null;this.src='${steveBgFallback}'" />
+        </div>
+      `;
+
+      const polaroidsHtml = slots.map((slot) => {
+        const src = `${MEME_IMAGE_BASE_URL}${slot.file}`;
+        const fallback = makeFallbackImage(slot.name, slot.num);
         return `
-          <div class="hidden sm:block absolute ${slot.pos} ${slot.anim} w-36 md:w-44 p-2 rounded-2xl bg-white/95 shadow-2xl border-2 border-amber-300/80" style="animation-delay: ${slot.delay};">
-            <img src="${src}" alt="${p} meme" class="w-full h-24 md:h-28 object-cover rounded-xl bg-slate-900" onerror="this.onerror=null;this.src='${fallback}'" />
-            <div class="text-[11px] font-extrabold text-slate-900 text-center mt-1">${p}</div>
+          <div class="hidden sm:block absolute ${slot.pos} ${slot.anim} w-36 md:w-44 p-2 rounded-2xl bg-white/95 shadow-2xl border-2 border-amber-300/80 z-10" style="animation-delay: ${slot.delay};">
+            <img src="${src}" alt="${slot.name} meme" class="w-full h-24 md:h-28 object-cover rounded-xl bg-slate-900" onerror="this.onerror=null;this.src='${fallback}'" />
+            <div class="text-[11px] font-extrabold text-slate-900 text-center mt-1">${slot.name}</div>
           </div>
         `;
       }).join('');
+
+      memeLayer.innerHTML = bgHtml + polaroidsHtml;
+
+      const splashCard = splash.querySelector('.glass-card');
+      if (splashCard && !document.getElementById('splashYellBadge')) {
+        const wrap = document.createElement('div');
+        wrap.className = 'absolute top-2 sm:top-4 inset-x-0 z-20 flex justify-center pointer-events-none px-4';
+        const badge = document.createElement('div');
+        badge.id = 'splashYellBadge';
+        badge.className = 'px-5 py-2 rounded-full bg-slate-950/80 border-2 border-amber-400/80 shadow-2xl splash-yell-text text-center whitespace-nowrap';
+        badge.innerHTML = `<span class="font-display text-lg sm:text-2xl font-extrabold uppercase tracking-wider text-amber-300 drop-shadow">☁️ Old Man Yelling At Clouds 😡</span>`;
+        wrap.appendChild(badge);
+        splash.appendChild(wrap);
+      }
 
       splash.classList.remove('hidden', 'splash-hide');
       splash.classList.add('flex');
 
       const messages = [
         'Loading family memes...',
+        'Warming up Old Man Yelling At Clouds...',
         'Shuffling the Yoxalls deck...',
         'Warming up the scoreboard...',
-        'Ready to play!'
+        'Almost ready to play...'
       ];
-      let pct = 10;
+
+      const totalDurationMs = 30000; // 30 seconds
+      const tickMs = 500;
+      const startTime = Date.now();
       let closed = false;
 
       const dismiss = () => {
@@ -1849,14 +1879,16 @@
       if (skipBtn) skipBtn.onclick = dismiss;
 
       const timer = setInterval(() => {
-        pct = Math.min(100, pct + 18);
-        bar.style.width = `${pct}%`;
+        const elapsed = Date.now() - startTime;
+        const pct = Math.min(100, Math.round((elapsed / totalDurationMs) * 100));
+        bar.style.width = `${Math.max(4, pct)}%`;
         const msgIdx = Math.min(messages.length - 1, Math.floor((pct / 100) * messages.length));
-        if (statusText) statusText.textContent = messages[msgIdx];
-        if (pct >= 100) {
-          setTimeout(dismiss, 450);
+        if (statusText) statusText.textContent = `${messages[msgIdx]} (${Math.max(0, Math.ceil((totalDurationMs - elapsed) / 1000))}s)`;
+        if (elapsed >= totalDurationMs) {
+          bar.style.width = '100%';
+          setTimeout(dismiss, 350);
         }
-      }, 420);
+      }, tickMs);
     }
 
     // =========================================================================
