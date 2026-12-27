@@ -219,23 +219,28 @@
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
 
   <!-- End-of-Night Podium Modal -->
-  <div id="podiumModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 overflow-y-auto">
-    <div class="glass-card rounded-3xl max-w-4xl w-full p-6 sm:p-8 text-center space-y-6 animate-pop border-2 border-amber-400/60 my-auto">
-      <div class="space-y-1">
-        <div class="text-4xl">🏆🎉</div>
-        <h2 class="text-3xl sm:text-4xl font-extrabold text-amber-300 font-display">Meme the Yoxalls — Final Podium</h2>
-        <p id="podiumSubtitle" class="text-sm text-slate-300">What a night! Here are your top 3 champions.</p>
-      </div>
-      <div id="podiumTopThree" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end pt-2"></div>
-      <div id="podiumExtraAwards" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left text-xs"></div>
-      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-        <button id="podiumCloseBtn" class="px-6 py-3 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-bold transition">
-          Back to Board
+  <div id="podiumModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 sm:p-4 overflow-y-auto">
+    <div class="glass-card rounded-3xl max-w-4xl w-full max-h-[95vh] overflow-y-auto p-4 sm:p-6 text-center space-y-4 animate-pop border-2 border-amber-400/60 my-auto">
+      <div class="flex flex-wrap items-center justify-center sm:justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <button id="podiumCloseBtn" class="px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-bold transition">
+          ← Back to Board
         </button>
-        <button id="podiumPlayAgainBtn" class="px-8 py-3 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-500 text-slate-950 font-extrabold text-base shadow-xl gold-glow hover:brightness-110 transition">
-          ↺ Play Again
-        </button>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <button id="podiumPlayAgainBtn" class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-xl gold-glow hover:brightness-110 transition">
+            ↺ Restart Game
+          </button>
+          <button id="podiumExitAppBtn" class="px-4 py-2 rounded-xl bg-rose-900/90 hover:bg-rose-800 border border-rose-500/60 text-rose-100 font-bold text-xs sm:text-sm transition">
+            ✕ Close App
+          </button>
+        </div>
       </div>
+      <div class="space-y-0.5">
+        <div class="text-3xl">🏆🎉</div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-amber-300 font-display">Meme the Yoxalls — Final Podium</h2>
+        <p id="podiumSubtitle" class="text-xs sm:text-sm text-slate-300">What a night! Here are your top 3 champions.</p>
+      </div>
+      <div id="podiumTopThree" class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end pt-1"></div>
+      <div id="podiumExtraAwards" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-left text-xs"></div>
     </div>
   </div>
 
@@ -2074,7 +2079,48 @@
         const m = document.getElementById('podiumModal');
         m.classList.add('hidden');
         m.classList.remove('flex');
-        document.getElementById('resetGameBtn').click();
+        state.phase = 'lobby';
+        state.round = 0;
+        state.roundHost = null;
+        state.hostRotation = [];
+        state.selectedMeme = null;
+        state.submissions = {};
+        state.revealedOptions = [];
+        state.winner = null;
+        state.roundTwists = { underdog: {}, steal: {}, chaosActive: false, chaosBy: null, bountyTarget: null };
+        PLAYERS.forEach(p => {
+          state.scores[p] = 0;
+          state.winStreak[p] = 0;
+          state.bestStreak[p] = 0;
+          state.roundsWon[p] = 0;
+          state.roundsAtTop[p] = 0;
+          state.stealsWon[p] = 0;
+          state.bountiesWon[p] = 0;
+          state.underdogWins[p] = 0;
+          state.chaosTriggered[p] = 0;
+          state.lastWinRound[p] = 0;
+          state.stealUsed[p] = false;
+          state.chaosUsed[p] = false;
+        });
+        state.leaderRounds = 0;
+        state.currentLeader = null;
+        stopCaptioningBanterTimer();
+        resetGameTimer();
+        renderHost();
+        broadcastState();
+        showToast('Game reset! Ready for a new game.');
+      };
+      document.getElementById('podiumExitAppBtn').onclick = () => {
+        showConfirm('Close the app?', 'Are you sure you want to exit Meme the Yoxalls 2026?', () => {
+          if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App && typeof window.Capacitor.Plugins.App.exitApp === 'function') {
+            window.Capacitor.Plugins.App.exitApp();
+          } else if (navigator.app && typeof navigator.app.exitApp === 'function') {
+            navigator.app.exitApp();
+          } else {
+            window.close();
+            showToast('Press Home on your Fire Stick remote to close the app.');
+          }
+        });
       };
       document.getElementById('simAddAllBtn').onclick = () => {
         PLAYERS.forEach(p => {
