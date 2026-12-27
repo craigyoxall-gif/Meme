@@ -152,12 +152,98 @@
         max-width: none !important;
       }
     }
+
+    /* Fire Stick / Capacitor APK-only zoom-out (does not affect laptop browser) */
+    html.firestick-zoom #hostView {
+      zoom: 0.78;
+    }
+    @supports not (zoom: 0.78) {
+      html.firestick-zoom #hostView {
+        transform: scale(0.78);
+        transform-origin: top center;
+        width: 128.2%;
+        margin-left: -14.1%;
+      }
+    }
+
+    /* High-visibility D-pad / remote focus ring for Fire Stick */
+    html.firestick-zoom button:focus-visible,
+    html.firestick-zoom [role="button"]:focus-visible,
+    html.firestick-zoom a:focus-visible {
+      outline: 4px solid #facc15 !important;
+      outline-offset: 4px !important;
+      box-shadow: 0 0 0 8px rgba(250, 204, 21, 0.35), 0 0 28px rgba(250, 204, 21, 0.85) !important;
+      transform: scale(1.04);
+      position: relative;
+      z-index: 30;
+    }
+
+    /* Optional Silk-style on-screen pointer cursor for Fire Stick remote */
+    #tvCursorOverlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      display: none;
+    }
+    html.tv-cursor-active #tvCursorOverlay {
+      display: block;
+    }
+    #tvCursorRing {
+      position: fixed;
+      width: 34px;
+      height: 34px;
+      margin-left: -17px;
+      margin-top: -17px;
+      border-radius: 9999px;
+      border: 3px solid #facc15;
+      background: rgba(250, 204, 21, 0.18);
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+      transition: transform 0.08s ease-out;
+    }
+    #tvCursorDot {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      margin-left: -5px;
+      margin-top: -5px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 0 8px #000;
+    }
   </style>
 </head>
 <body class="overflow-x-hidden antialiased">
 
   <!-- Always-On Christmas Snow Canvas (Behind Everything) -->
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <!-- End-of-Night Podium Modal -->
+  <div id="podiumModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-4 overflow-y-auto">
+    <div class="glass-card rounded-3xl max-w-4xl w-full p-6 sm:p-8 text-center space-y-6 animate-pop border-2 border-amber-400/60 my-auto">
+      <div class="space-y-1">
+        <div class="text-4xl">🏆🎉</div>
+        <h2 class="text-3xl sm:text-4xl font-extrabold text-amber-300 font-display">Meme the Yoxalls — Final Podium</h2>
+        <p id="podiumSubtitle" class="text-sm text-slate-300">What a night! Here are your top 3 champions.</p>
+      </div>
+      <div id="podiumTopThree" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end pt-2"></div>
+      <div id="podiumExtraAwards" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left text-xs"></div>
+      <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <button id="podiumCloseBtn" class="px-6 py-3 rounded-2xl bg-slate-700 hover:bg-slate-600 text-white font-bold transition">
+          Back to Board
+        </button>
+        <button id="podiumPlayAgainBtn" class="px-8 py-3 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-orange-500 text-slate-950 font-extrabold text-base shadow-xl gold-glow hover:brightness-110 transition">
+          ↺ Play Again
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Fire Stick Pointer Overlay -->
+  <div id="tvCursorOverlay" aria-hidden="true">
+    <div id="tvCursorRing"></div>
+    <div id="tvCursorDot"></div>
+  </div>
 
   <!-- Custom Non-Blocking Toast / Modal Container -->
   <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-5 py-3 rounded-2xl bg-amber-400 text-slate-950 font-bold shadow-2xl text-sm md:text-base transition-all"></div>
@@ -243,8 +329,11 @@
             <button id="showQrModalBtn" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 border border-purple-400/50 text-xs sm:text-sm font-bold text-white shadow-lg transition whitespace-nowrap">
               📱 Show QR
             </button>
-            <button id="toggleSimBtn" class="px-3 py-2 rounded-xl bg-[#070e24]/90 hover:bg-slate-800 border border-slate-600 text-xs sm:text-sm font-semibold text-purple-200 transition whitespace-nowrap">
-              🧪 Test Mode
+            <button id="finishGameBtn" class="px-3 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:brightness-110 border border-amber-300/60 text-xs sm:text-sm font-extrabold text-slate-950 shadow-lg transition whitespace-nowrap">
+              🏁 Finish
+            </button>
+            <button id="toggleTvCursorBtn" class="hidden px-3 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/60 text-xs sm:text-sm font-bold text-amber-200 transition whitespace-nowrap">
+              🖱️ Cursor: OFF
             </button>
             <button id="copyJoinLinkBtn" class="px-3 py-2 rounded-xl bg-[#070e24]/90 hover:bg-slate-800 border border-slate-600 text-xs sm:text-sm font-semibold text-slate-200 transition whitespace-nowrap">
               📋 Copy Link
@@ -654,7 +743,7 @@
         <button type="button" id="chaosBtn" class="hidden w-full text-left rounded-xl p-2.5 border transition flex items-start justify-between gap-2 bg-fuchsia-950/60 border-fuchsia-400/60 text-fuchsia-100">
           <div>
             <div class="text-xs font-extrabold text-fuchsia-300">🌪️ Last-Place Chaos Swap (1 per game)</div>
-            <div class="text-[11px] text-fuchsia-200/90 leading-snug">
+            <div id="chaosPillDesc" class="text-[11px] text-fuchsia-200/90 leading-snug">
               Raise the stakes! Adds +1 bonus point to whoever wins this round.
             </div>
           </div>
@@ -1357,6 +1446,13 @@
       joinedPlayers: [],
       scores: Object.fromEntries(PLAYERS.map(p => [p, 0])),
       winStreak: Object.fromEntries(PLAYERS.map(p => [p, 0])),
+      bestStreak: Object.fromEntries(PLAYERS.map(p => [p, 0])),
+      roundsWon: Object.fromEntries(PLAYERS.map(p => [p, 0])),
+      roundsAtTop: Object.fromEntries(PLAYERS.map(p => [p, 0])),
+      stealsWon: Object.fromEntries(PLAYERS.map(p => [p, 0])),
+      bountiesWon: Object.fromEntries(PLAYERS.map(p => [p, 0])),
+      underdogWins: Object.fromEntries(PLAYERS.map(p => [p, 0])),
+      chaosTriggered: Object.fromEntries(PLAYERS.map(p => [p, 0])),
       lastWinRound: Object.fromEntries(PLAYERS.map(p => [p, 0])),
       leaderRounds: 0,
       currentLeader: null,
@@ -1626,16 +1722,106 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
+      const isFirestickApp =
+        window.location.protocol === 'capacitor:' ||
+        window.location.protocol === 'file:' ||
+        (window.location.hostname === 'localhost' && Boolean(window.Capacitor));
+      if (isFirestickApp) {
+        document.documentElement.classList.add('firestick-zoom');
+        initFirestickNavigation();
+      }
+
       startSnowfall();
       if (isPlayerMode) {
         document.getElementById('playerView').classList.remove('hidden');
-        initPlayer(roomParam);
+        initPlayer(roomCode);
       } else {
         document.getElementById('hostView').classList.remove('hidden');
         initHost();
       }
     });
 
+    // =========================================================================
+    // FIRESTICK REMOTE FOCUS RING + OPTIONAL SILK-STYLE CURSOR
+    // =========================================================================
+    function initFirestickNavigation() {
+      const cursorBtn = document.getElementById('toggleTvCursorBtn');
+      const ring = document.getElementById('tvCursorRing');
+      const dot = document.getElementById('tvCursorDot');
+      if (!cursorBtn || !ring || !dot) return;
+
+      cursorBtn.classList.remove('hidden');
+
+      let cursorEnabled = false;
+      let cursorX = Math.round(window.innerWidth * 0.5);
+      let cursorY = Math.round(window.innerHeight * 0.5);
+
+      const moveCursorTo = (x, y) => {
+        cursorX = Math.max(8, Math.min(window.innerWidth - 8, x));
+        cursorY = Math.max(8, Math.min(window.innerHeight - 8, y));
+        ring.style.left = `${cursorX}px`;
+        ring.style.top = `${cursorY}px`;
+        dot.style.left = `${cursorX}px`;
+        dot.style.top = `${cursorY}px`;
+      };
+      moveCursorTo(cursorX, cursorY);
+
+      const setCursorMode = (enabled) => {
+        cursorEnabled = enabled;
+        document.documentElement.classList.toggle('tv-cursor-active', enabled);
+        cursorBtn.textContent = enabled ? '🖱️ Cursor: ON' : '🖱️ Cursor: OFF';
+        showToast(enabled ? 'Cursor mode ON (D-pad moves, Select clicks)' : 'D-pad button highlight mode ON');
+      };
+
+      cursorBtn.addEventListener('click', () => setCursorMode(!cursorEnabled));
+
+      // Keep focused buttons scrolled comfortably into view on TV
+      document.addEventListener('focusin', (e) => {
+        const target = e.target && e.target.closest ? e.target.closest('button, [role="button"], a') : null;
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+        }
+      });
+
+      // Remote / keyboard D-pad handling
+      window.addEventListener('keydown', (e) => {
+        if (!cursorEnabled) return;
+        const step = 36;
+        const scrollStep = 140;
+
+        if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          moveCursorTo(cursorX - step, cursorY);
+        } else if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          moveCursorTo(cursorX + step, cursorY);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (cursorY <= 40) window.scrollBy({ top: -scrollStep, behavior: 'smooth' });
+          else moveCursorTo(cursorX, cursorY - step);
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (cursorY >= window.innerHeight - 40) window.scrollBy({ top: scrollStep, behavior: 'smooth' });
+          else moveCursorTo(cursorX, cursorY + step);
+        } else if (e.key === 'Enter' || e.key === ' ') {
+          const active = document.activeElement;
+          if (active === cursorBtn) return;
+          e.preventDefault();
+          ring.style.transform = 'scale(0.75)';
+          setTimeout(() => { ring.style.transform = 'scale(1)'; }, 120);
+
+          const el = document.elementFromPoint(cursorX, cursorY);
+          const clickable = el && el.closest ? el.closest('button, [role="button"], a, input, select') : null;
+          if (clickable) {
+            clickable.focus({ preventScroll: true });
+            clickable.click();
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // INITIALIZATION
     // =========================================================================
     // HOST (MAIN SCREEN) LOGIC
     // =========================================================================
@@ -1827,6 +2013,13 @@
           PLAYERS.forEach(p => {
             state.scores[p] = 0;
             state.winStreak[p] = 0;
+            state.bestStreak[p] = 0;
+            state.roundsWon[p] = 0;
+            state.roundsAtTop[p] = 0;
+            state.stealsWon[p] = 0;
+            state.bountiesWon[p] = 0;
+            state.underdogWins[p] = 0;
+            state.chaosTriggered[p] = 0;
             state.lastWinRound[p] = 0;
             state.stealUsed[p] = false;
             state.chaosUsed[p] = false;
@@ -1840,8 +2033,23 @@
         });
       };
 
-      document.getElementById('toggleSimBtn').onclick = () => {
-        document.getElementById('simPanel').classList.toggle('hidden');
+      document.getElementById('finishGameBtn').onclick = () => {
+        showConfirm(
+          'Finish the game?',
+          'Are you sure you want to finish?',
+          () => showPodiumModal()
+        );
+      };
+      document.getElementById('podiumCloseBtn').onclick = () => {
+        const m = document.getElementById('podiumModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      };
+      document.getElementById('podiumPlayAgainBtn').onclick = () => {
+        const m = document.getElementById('podiumModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        document.getElementById('resetGameBtn').click();
       };
       document.getElementById('simAddAllBtn').onclick = () => {
         PLAYERS.forEach(p => {
@@ -1853,6 +2061,95 @@
       };
 
       renderHost();
+    }
+
+    function showPodiumModal() {
+      const modal = document.getElementById('podiumModal');
+      const topWrap = document.getElementById('podiumTopThree');
+      const awardsWrap = document.getElementById('podiumExtraAwards');
+      const subtitle = document.getElementById('podiumSubtitle');
+      if (!modal || !topWrap || !awardsWrap) return;
+
+      const totalRounds = Math.max(0, state.round || 0);
+      const pool = state.joinedPlayers.length > 0 ? [...state.joinedPlayers] : [...PLAYERS];
+      const ranked = pool.sort((a, b) => {
+        const scoreDiff = (state.scores[b] || 0) - (state.scores[a] || 0);
+        if (scoreDiff !== 0) return scoreDiff;
+        return (state.roundsWon[b] || 0) - (state.roundsWon[a] || 0);
+      });
+
+      subtitle.textContent = totalRounds > 0
+        ? `After ${totalRounds} round${totalRounds === 1 ? '' : 's'}, here are your top 3 champions!`
+        : 'Here are the current standings!';
+
+      const placeOrder = [
+        { rank: 1, label: '2nd Place', medal: '🥈', border: 'border-slate-300/70', bg: 'from-slate-400/20 to-slate-800/80', pad: 'md:pb-6', order: 'order-2 md:order-1' },
+        { rank: 0, label: '1st Place', medal: '👑', border: 'border-amber-400', bg: 'from-amber-400/25 to-orange-500/15', pad: 'md:pb-12', order: 'order-1 md:order-2' },
+        { rank: 2, label: '3rd Place', medal: '🥉', border: 'border-amber-700/80', bg: 'from-amber-700/25 to-slate-900/80', pad: 'md:pb-3', order: 'order-3 md:order-3' }
+      ];
+
+      topWrap.innerHTML = placeOrder.map(cfg => {
+        const name = ranked[cfg.rank];
+        if (!name) return '';
+        const pts = state.scores[name] || 0;
+        const wins = state.roundsWon[name] || 0;
+        const winPct = totalRounds > 0 ? Math.round((wins / totalRounds) * 100) : 0;
+        const topRounds = state.roundsAtTop[name] || 0;
+        const bestStr = state.bestStreak[name] || 0;
+        const pills = [
+          `🏆 ${wins} win${wins === 1 ? '' : 's'} (${winPct}%)`,
+          topRounds > 0 ? `👑 #1 for ${topRounds} rd${topRounds === 1 ? '' : 's'}` : null,
+          bestStr >= 2 ? `🔥 Best streak: ${bestStr}` : null,
+          (state.underdogWins[name] || 0) > 0 ? `⚡ ${state.underdogWins[name]} underdog win${state.underdogWins[name] === 1 ? '' : 's'}` : null,
+          (state.bountiesWon[name] || 0) > 0 ? `🎯 ${state.bountiesWon[name]} bount${state.bountiesWon[name] === 1 ? 'y' : 'ies'}` : null,
+          (state.stealsWon[name] || 0) > 0 ? `🦹 ${state.stealsWon[name]} steal${state.stealsWon[name] === 1 ? '' : 's'}` : null
+        ].filter(Boolean);
+
+        return `
+          <div class="${cfg.order} rounded-3xl p-5 bg-gradient-to-b ${cfg.bg} border-2 ${cfg.border} ${cfg.pad} flex flex-col items-center gap-3 shadow-2xl">
+            <div class="text-3xl">${cfg.medal}</div>
+            ${avatarImg(name, `w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-4 ${cfg.border} shadow-xl`)}
+            <div>
+              <div class="text-[11px] uppercase tracking-widest font-extrabold text-amber-300">${cfg.label}</div>
+              <div class="text-2xl font-extrabold text-white">${name}</div>
+              <div class="text-xl font-black text-amber-300 mt-0.5">${pts} pt${pts === 1 ? '' : 's'}</div>
+            </div>
+            <div class="flex flex-wrap justify-center gap-1.5 pt-1">
+              ${pills.map(p => `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-950/70 border border-slate-600/80 text-slate-100">${p}</span>`).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const pickTop = (map) => {
+        let best = null;
+        let val = 0;
+        pool.forEach(p => {
+          if ((map[p] || 0) > val) { val = map[p]; best = p; }
+        });
+        return best ? `${best} (${val})` : 'None yet';
+      };
+
+      awardsWrap.innerHTML = `
+        <div class="rounded-2xl p-3.5 bg-slate-900/75 border border-orange-400/35">
+          <div class="text-[11px] uppercase tracking-wider font-extrabold text-orange-300">🔥 Longest Win Streak</div>
+          <div class="text-base font-bold text-white mt-0.5">${pickTop(state.bestStreak)}</div>
+        </div>
+        <div class="rounded-2xl p-3.5 bg-slate-900/75 border border-rose-400/35">
+          <div class="text-[11px] uppercase tracking-wider font-extrabold text-rose-300">👑 Most Rounds at #1</div>
+          <div class="text-base font-bold text-white mt-0.5">${pickTop(state.roundsAtTop)}</div>
+        </div>
+        <div class="rounded-2xl p-3.5 bg-slate-900/75 border border-fuchsia-400/35">
+          <div class="text-[11px] uppercase tracking-wider font-extrabold text-fuchsia-300">🌪️ Chaos Triggered</div>
+          <div class="text-base font-bold text-white mt-0.5">${pickTop(state.chaosTriggered)}</div>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 160, spread: 90, origin: { y: 0.5 } });
+      }
     }
 
     function getPublicStateForClients() {
@@ -1968,6 +2265,7 @@
         state.chaosUsed[p] = true;
         state.roundTwists.chaosActive = true;
         state.roundTwists.chaosBy = p;
+        state.chaosTriggered[p] = (state.chaosTriggered[p] || 0) + 1;
         showToast(`🌪️ ${p} triggered Chaos Swap (+1 bonus)!`);
         renderHost();
         broadcastState();
@@ -2023,11 +2321,13 @@
         const isUnderdog = Boolean(state.roundTwists.underdog[winnerName]);
         const basePts = isUnderdog ? 2 : 1;
         state.scores[winnerName] = (state.scores[winnerName] || 0) + basePts;
+        if (isUnderdog) state.underdogWins[winnerName] = (state.underdogWins[winnerName] || 0) + 1;
         parts.push(isUnderdog ? '+2 (2x Underdog!)' : '+1 win');
 
         // Crown Bounty
         if (state.roundTwists.bountyTarget && state.roundTwists.bountyTarget !== winnerName) {
           state.scores[winnerName] += 1;
+          state.bountiesWon[winnerName] = (state.bountiesWon[winnerName] || 0) + 1;
           parts.push('+1 Crown Bounty');
         }
 
@@ -2046,6 +2346,7 @@
             if (leader) {
               state.scores[leader] = Math.max(0, (state.scores[leader] || 0) - 1);
               state.scores[gambler] = (state.scores[gambler] || 0) + 1;
+              state.stealsWon[gambler] = (state.stealsWon[gambler] || 0) + 1;
               parts.push(`stole +1 from ${leader}`);
             }
           } else {
@@ -2068,14 +2369,19 @@
             state.currentLeader = newLeaders[0];
             state.leaderRounds = 1;
           }
+          state.roundsAtTop[newLeaders[0]] = (state.roundsAtTop[newLeaders[0]] || 0) + 1;
         } else {
           state.currentLeader = null;
           state.leaderRounds = 0;
         }
 
         // Streaks & last win round
+        state.roundsWon[winnerName] = (state.roundsWon[winnerName] || 0) + 1;
         PLAYERS.forEach(p => {
-          if (p === winnerName) state.winStreak[p] = (state.winStreak[p] || 0) + 1;
+          if (p === winnerName) {
+            state.winStreak[p] = (state.winStreak[p] || 0) + 1;
+            state.bestStreak[p] = Math.max(state.bestStreak[p] || 0, state.winStreak[p]);
+          }
           else state.winStreak[p] = 0;
         });
         state.lastWinRound[winnerName] = state.round;
