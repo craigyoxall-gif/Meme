@@ -1809,27 +1809,29 @@
       if (!splash || !memeLayer || !bar) return;
 
       const slots = [
-        { name: 'Rose',   file: 'rosememe3.jpg',   pos: 'top-6 left-6 sm:top-10 sm:left-12',      anim: 'splash-meme-a', delay: '0s',    num: 3 },
-        { name: 'Olivia', file: 'oliviameme9.jpg', pos: 'top-6 right-6 sm:top-10 sm:right-12',    anim: 'splash-meme-b', delay: '0.35s', num: 9 },
-        { name: 'Craig',  file: 'craigmeme3.jpg',  pos: 'bottom-6 left-6 sm:bottom-10 sm:left-12', anim: 'splash-meme-b', delay: '0.7s',  num: 3 },
-        { name: 'Darcy',  file: 'darcymeme2.jpg',  pos: 'bottom-6 right-6 sm:bottom-10 sm:right-12', anim: 'splash-meme-a', delay: '1.05s', num: 2 }
+        { name: 'Rose',   pos: 'top-6 left-6 sm:top-10 sm:left-12',      anim: 'splash-meme-a', delay: '0s',    num: 3 },
+        { name: 'Olivia', pos: 'top-6 right-6 sm:top-10 sm:right-12',    anim: 'splash-meme-b', delay: '0.35s', num: 9 },
+        { name: 'Craig',  pos: 'bottom-6 left-6 sm:bottom-10 sm:left-12', anim: 'splash-meme-b', delay: '0.7s',  num: 3 },
+        { name: 'Darcy',  pos: 'bottom-6 right-6 sm:bottom-10 sm:right-12', anim: 'splash-meme-a', delay: '1.05s', num: 2 }
       ];
 
-      const steveBgSrc = `${MEME_IMAGE_BASE_URL}stevememe4.jpg`;
+      const steveBgSrc = getMemeFilename('Steve', 4);
+      const steveBgJpg = `${MEME_IMAGE_BASE_URL}stevememe4.jpg`;
       const steveBgFallback = makeFallbackImage('Steve', 4);
 
       const bgHtml = `
         <div class="absolute inset-0 flex items-center justify-center overflow-hidden">
-          <img src="${steveBgSrc}" alt="Steve meme 4" class="w-full h-full object-cover opacity-25 scale-105" onerror="this.onerror=null;this.src='${steveBgFallback}'" />
+          <img src="${steveBgSrc}" alt="Steve meme 4" class="w-full h-full object-cover opacity-25 scale-105" onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='${steveBgJpg}';}else{this.onerror=null;this.src='${steveBgFallback}';}" />
         </div>
       `;
 
       const polaroidsHtml = slots.map((slot) => {
-        const src = `${MEME_IMAGE_BASE_URL}${slot.file}`;
+        const src = getMemeFilename(slot.name, slot.num);
+        const jpgFallback = `${MEME_IMAGE_BASE_URL}${slot.name.toLowerCase()}meme${slot.num}.jpg`;
         const fallback = makeFallbackImage(slot.name, slot.num);
         return `
           <div class="hidden sm:block absolute ${slot.pos} ${slot.anim} w-36 md:w-44 p-2 rounded-2xl bg-white/95 shadow-2xl border-2 border-amber-300/80 z-10" style="animation-delay: ${slot.delay};">
-            <img src="${src}" alt="${slot.name} meme" class="w-full h-24 md:h-28 object-cover rounded-xl bg-slate-900" onerror="this.onerror=null;this.src='${fallback}'" />
+            <img src="${src}" alt="${slot.name} meme" class="w-full h-24 md:h-28 object-cover rounded-xl bg-slate-900" onerror="if(!this.dataset.triedJpg){this.dataset.triedJpg='1';this.src='${jpgFallback}';}else{this.onerror=null;this.src='${fallback}';}" />
             <div class="text-[11px] font-extrabold text-slate-900 text-center mt-1">${slot.name}</div>
           </div>
         `;
