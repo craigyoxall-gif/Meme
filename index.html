@@ -335,9 +335,11 @@
             <button id="toggleTvCursorBtn" class="hidden px-3 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/60 text-xs sm:text-sm font-bold text-amber-200 transition whitespace-nowrap">
               🖱️ Cursor: OFF
             </button>
-            <button id="copyJoinLinkBtn" class="px-3 py-2 rounded-xl bg-[#070e24]/90 hover:bg-slate-800 border border-slate-600 text-xs sm:text-sm font-semibold text-slate-200 transition whitespace-nowrap">
-              📋 Copy Link
-            </button>
+            <div id="zoomControls" class="flex items-center rounded-xl bg-[#070e24]/90 border border-slate-600 overflow-hidden">
+              <button id="zoomOutBtn" title="Zoom out" class="px-2.5 py-2 hover:bg-slate-800 text-xs sm:text-sm font-extrabold text-slate-200 transition">−</button>
+              <span id="zoomLevelLabel" class="px-1.5 text-xs font-mono font-bold text-amber-300 select-none">100%</span>
+              <button id="zoomInBtn" title="Zoom in" class="px-2.5 py-2 hover:bg-slate-800 text-xs sm:text-sm font-extrabold text-slate-200 transition">+</button>
+            </div>
             <button id="resetGameBtn" class="px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-xs sm:text-sm font-semibold text-rose-200 transition whitespace-nowrap">
               ↺ Reset
             </button>
@@ -1983,7 +1985,30 @@
         }
       };
       document.getElementById('modalCopyJoinLinkBtn').onclick = copyJoinUrl;
-      document.getElementById('copyJoinLinkBtn').onclick = copyJoinUrl;
+
+      // Zoom In / Out controls (replaces top-row Copy Link button)
+      const ZOOM_STORAGE_KEY = 'yoxalls2026_host_zoom';
+      const isTvZoomDefault = document.documentElement.classList.contains('firestick-zoom');
+      let currentZoom = isTvZoomDefault ? 0.78 : 1.0;
+      try {
+        const savedZoom = parseFloat(localStorage.getItem(ZOOM_STORAGE_KEY));
+        if (!Number.isNaN(savedZoom) && savedZoom >= 0.5 && savedZoom <= 1.4) {
+          currentZoom = savedZoom;
+        }
+      } catch (_) {}
+
+      const hostViewEl = document.getElementById('hostView');
+      const zoomLabelEl = document.getElementById('zoomLevelLabel');
+      const applyHostZoom = (z) => {
+        currentZoom = Math.round(Math.max(0.5, Math.min(1.4, z)) * 100) / 100;
+        hostViewEl.style.zoom = String(currentZoom);
+        if (zoomLabelEl) zoomLabelEl.textContent = `${Math.round(currentZoom * 100)}%`;
+        try { localStorage.setItem(ZOOM_STORAGE_KEY, String(currentZoom)); } catch (_) {}
+      };
+      applyHostZoom(currentZoom);
+
+      document.getElementById('zoomOutBtn').onclick = () => applyHostZoom(currentZoom - 0.05);
+      document.getElementById('zoomInBtn').onclick = () => applyHostZoom(currentZoom + 0.05);
 
       document.getElementById('startPlayBtn').onclick = () => {
         if (state.joinedPlayers.length < 2) {
