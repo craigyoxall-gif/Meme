@@ -58,6 +58,26 @@
     }
     .animate-pop { animation: popIn 0.28s ease-out forwards; }
 
+    /* Splash / Loading Screen Floating Meme Animations */
+    @keyframes splashFloatA {
+      0%, 100% { transform: translateY(0px) rotate(-6deg) scale(1); }
+      50% { transform: translateY(-16px) rotate(-2deg) scale(1.04); }
+    }
+    @keyframes splashFloatB {
+      0%, 100% { transform: translateY(0px) rotate(6deg) scale(1); }
+      50% { transform: translateY(14px) rotate(2deg) scale(1.04); }
+    }
+    .splash-meme-a { animation: splashFloatA 3.4s ease-in-out infinite; }
+    .splash-meme-b { animation: splashFloatB 3.8s ease-in-out infinite; }
+    #splashScreen {
+      transition: opacity 0.45s ease-out, visibility 0.45s ease-out;
+    }
+    #splashScreen.splash-hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
     /* Continuous Christmas Snow Background (Behind Content) */
     #snowCanvas {
       position: fixed;
@@ -217,6 +237,29 @@
 
   <!-- Always-On Christmas Snow Canvas (Behind Everything) -->
   <canvas id="snowCanvas" aria-hidden="true"></canvas>
+
+  <!-- Animated Fire Stick / Host Loading Screen -->
+  <div id="splashScreen" class="fixed inset-0 z-[100] hidden flex-col items-center justify-center p-6 overflow-hidden" style="background: radial-gradient(circle at top left, #172554 0%, #0b1533 52%, #050b1d 100%);">
+    <!-- Floating Animated Meme Polaroids -->
+    <div id="splashMemeLayer" class="pointer-events-none absolute inset-0 overflow-hidden opacity-90"></div>
+
+    <!-- Center Title & Progress Card -->
+    <div class="relative z-10 glass-card rounded-3xl px-7 py-6 sm:px-10 sm:py-8 text-center space-y-4 max-w-lg w-full border-2 border-amber-400/50 shadow-2xl animate-pop">
+      <div class="text-4xl">🎄😂🎅</div>
+      <h1 class="font-display text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-amber-300 via-yellow-200 to-orange-400 bg-clip-text text-transparent">
+        Meme the Yoxalls 2026
+      </h1>
+      <p id="splashStatusText" class="text-xs sm:text-sm text-slate-300 font-semibold">
+        Loading family memes &amp; connecting to party room...
+      </p>
+      <div class="w-full h-3 rounded-full bg-slate-900/90 border border-slate-700 overflow-hidden">
+        <div id="splashProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-fuchsia-500 to-emerald-400 transition-all duration-300" style="width: 8%;"></div>
+      </div>
+      <button id="splashSkipBtn" class="px-5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-200 transition">
+        Skip ⏭
+      </button>
+    </div>
+  </div>
 
   <!-- End-of-Night Podium Modal -->
   <div id="podiumModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/85 p-3 sm:p-4 overflow-y-auto">
@@ -1744,9 +1787,77 @@
         initPlayer(roomCode);
       } else {
         document.getElementById('hostView').classList.remove('hidden');
+        showHostSplashScreen();
         initHost();
       }
     });
+
+    // =========================================================================
+    // ANIMATED HOST SPLASH / LOADING SCREEN
+    // =========================================================================
+    function showHostSplashScreen() {
+      const splash = document.getElementById('splashScreen');
+      const memeLayer = document.getElementById('splashMemeLayer');
+      const bar = document.getElementById('splashProgressBar');
+      const statusText = document.getElementById('splashStatusText');
+      const skipBtn = document.getElementById('splashSkipBtn');
+      if (!splash || !memeLayer || !bar) return;
+
+      const slots = [
+        { pos: 'top-6 left-6 sm:top-10 sm:left-12', anim: 'splash-meme-a', delay: '0s' },
+        { pos: 'top-6 right-6 sm:top-10 sm:right-12', anim: 'splash-meme-b', delay: '0.35s' },
+        { pos: 'bottom-6 left-6 sm:bottom-10 sm:left-12', anim: 'splash-meme-b', delay: '0.7s' },
+        { pos: 'bottom-6 right-6 sm:bottom-10 sm:right-12', anim: 'splash-meme-a', delay: '1.05s' }
+      ];
+      const samplePlayers = shuffle([...PLAYERS]).slice(0, 4);
+      memeLayer.innerHTML = slots.map((slot, i) => {
+        const p = samplePlayers[i];
+        const num = Math.floor(Math.random() * 10) + 1;
+        const src = getMemeFilename(p, num);
+        const fallback = makeFallbackImage(p, num);
+        return `
+          <div class="hidden sm:block absolute ${slot.pos} ${slot.anim} w-36 md:w-44 p-2 rounded-2xl bg-white/95 shadow-2xl border-2 border-amber-300/80" style="animation-delay: ${slot.delay};">
+            <img src="${src}" alt="${p} meme" class="w-full h-24 md:h-28 object-cover rounded-xl bg-slate-900" onerror="this.onerror=null;this.src='${fallback}'" />
+            <div class="text-[11px] font-extrabold text-slate-900 text-center mt-1">${p}</div>
+          </div>
+        `;
+      }).join('');
+
+      splash.classList.remove('hidden', 'splash-hide');
+      splash.classList.add('flex');
+
+      const messages = [
+        'Loading family memes...',
+        'Shuffling the Yoxalls deck...',
+        'Warming up the scoreboard...',
+        'Ready to play!'
+      ];
+      let pct = 10;
+      let closed = false;
+
+      const dismiss = () => {
+        if (closed) return;
+        closed = true;
+        clearInterval(timer);
+        splash.classList.add('splash-hide');
+        setTimeout(() => {
+          splash.classList.add('hidden');
+          splash.classList.remove('flex');
+        }, 480);
+      };
+
+      if (skipBtn) skipBtn.onclick = dismiss;
+
+      const timer = setInterval(() => {
+        pct = Math.min(100, pct + 18);
+        bar.style.width = `${pct}%`;
+        const msgIdx = Math.min(messages.length - 1, Math.floor((pct / 100) * messages.length));
+        if (statusText) statusText.textContent = messages[msgIdx];
+        if (pct >= 100) {
+          setTimeout(dismiss, 450);
+        }
+      }, 420);
+    }
 
     // =========================================================================
     // FIRESTICK REMOTE FOCUS RING + OPTIONAL SILK-STYLE CURSOR
