@@ -140,12 +140,12 @@
         top: 1.25rem;
         min-width: 0;
       }
-      /* Match laptop layout: meme on top half, lock-in / winner panels underneath */
+      /* Side-by-side inside the round box: meme on the left half, lock-in / winner panel on the right half */
       #stageMemeActive > .grid {
         display: grid !important;
-        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 1.5rem;
-        align-items: stretch;
+        align-items: start;
       }
       #stageMemeActive > .grid > div {
         width: 100% !important;
