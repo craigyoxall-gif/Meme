@@ -2004,9 +2004,11 @@
 
       const hostViewEl = document.getElementById('hostView');
       const zoomLabelEl = document.getElementById('zoomLevelLabel');
+      const podiumCardEl = document.querySelector('#podiumModal > div');
       const applyHostZoom = (z) => {
         currentZoom = Math.round(Math.max(0.5, Math.min(1.4, z)) * 100) / 100;
         hostViewEl.style.zoom = String(currentZoom);
+        if (podiumCardEl) podiumCardEl.style.zoom = String(currentZoom);
         if (zoomLabelEl) zoomLabelEl.textContent = `${Math.round(currentZoom * 100)}%`;
         try { localStorage.setItem(ZOOM_STORAGE_KEY, String(currentZoom)); } catch (_) {}
       };
